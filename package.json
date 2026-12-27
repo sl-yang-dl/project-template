@@ -1,0 +1,14 @@
+{
+  "name": "ai-docs-driven-template",
+  "version": "0.1.0",
+  "private": true,
+  "description": "文档驱动 AI 开发的可复用起点：文档基线 + 编排清单 + 两条机械门禁",
+  "scripts": {
+    "ai:docs:check": "node scripts/check-doc-baseline.js",
+    "ai:docs:check:draft": "node scripts/check-doc-baseline.js --allow-draft",
+    "ai:workflow:check": "node scripts/check-workflow.js",
+    "ai:check": "node scripts/check-doc-baseline.js && node scripts/check-workflow.js",
+    "ai:check:ci": "node scripts/check-doc-baseline.js --allow-draft && node scripts/check-workflow.js"
+  },
+  "license": "MIT"
+}

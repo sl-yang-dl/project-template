@@ -1,0 +1,30 @@
+name: AI Docs Gate
+
+# 把"不许提前写代码"从本地约定变成 CI 上的必需检查。
+# 需要在仓库设置里把 "AI Docs Gate / docs-gate" 设为 required status check，
+# 并保护默认分支，否则门禁仍可绕过。
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+jobs:
+  docs-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # 需要完整历史来对比 approvedCommit
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 编排与会话一致性
+        run: node scripts/check-workflow.js
+
+      # --allow-draft：基线未批准时不因"未批准"本身失败，
+      # 但占位内容、批准后文档偏离、基线未批准却出现 src/ 源码，仍然阻断。
+      - name: 文档基线与 Phase B 门禁
+        run: node scripts/check-doc-baseline.js --allow-draft

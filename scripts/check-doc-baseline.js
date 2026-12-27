@@ -24,6 +24,12 @@ const ROOT = path.resolve(__dirname, '..');
 const BASELINE_FILE = path.join(ROOT, '.ai', 'project-baseline.json');
 const APPROVED_STATUSES = ['approved', 'implementing', 'completed'];
 const PLACEHOLDER = /待补充|待填写|TODO/;
+// --allow-draft：基线尚未批准（draft / reviewing）时不因"未批准"本身失败，
+// 用于在 PR 上长期运行门禁；其余检查（占位内容、批准后偏离、提前写代码）照常阻断。
+const ALLOW_DRAFT = process.argv.includes('--allow-draft');
+let CURRENT_STATUS = null;
+const SOURCE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|py|go|java|kt|rs|cs|php|rb)$/;
+const IGNORED_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', '.git', '.next', 'target']);
 
 const results = [];
 const add = (level, message) => results.push({ level, message });
@@ -89,7 +95,11 @@ function checkPlaceholders(docs, baseline) {
 function checkApproval(baseline, docs) {
   const status = baseline.status;
   if (!APPROVED_STATUSES.includes(status)) {
-    add('Blocker', `文档基线状态为 ${status}，Phase B 未开启（需人工批准后置为 approved）`);
+    if (ALLOW_DRAFT) {
+      add('Pass', `文档基线状态为 ${status}，Phase B 未开启（--allow-draft：不作为阻断）`);
+    } else {
+      add('Blocker', `文档基线状态为 ${status}，Phase B 未开启（需人工批准后置为 approved）`);
+    }
   }
 
   if (status === 'approved' && !baseline.approvedCommit) {
@@ -104,6 +114,36 @@ function checkApproval(baseline, docs) {
       add('Blocker', '文档已偏离批准基线，需重新审批：\n    ' + changed.split('\n').join('\n    '));
     }
   }
+}
+
+/**
+ * "文档审核通过之前不允许写业务代码"这条铁律的机械校验。
+ * 基线未批准时，src/ 下不允许出现源代码文件（README 等文档除外）。
+ */
+function findSourceFiles(dir, acc = []) {
+  if (!fs.existsSync(dir)) return acc;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (IGNORED_DIRS.has(entry.name)) continue;
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      findSourceFiles(abs, acc);
+    } else if (SOURCE_EXT.test(entry.name)) {
+      acc.push(path.relative(ROOT, abs));
+    }
+  }
+  return acc;
+}
+
+function checkNoSourceBeforeApproval(baseline) {
+  if (APPROVED_STATUSES.includes(baseline.status)) return;
+  const files = findSourceFiles(path.join(ROOT, 'src'));
+  if (files.length === 0) return;
+  const preview = files.slice(0, 10).join('\n    ');
+  const more = files.length > 10 ? `\n    …（共 ${files.length} 个文件）` : '';
+  add(
+    'Blocker',
+    `基线为 ${baseline.status}，src/ 下不得出现业务源代码（先完成文档并批准基线）：\n    ${preview}${more}`,
+  );
 }
 
 function report() {
@@ -123,6 +163,8 @@ function report() {
     process.exitCode = 1;
   } else if (counts.Warning) {
     console.log('结论：Warning —— 可继续，但需人工确认占位内容。');
+  } else if (ALLOW_DRAFT && CURRENT_STATUS && !APPROVED_STATUSES.includes(CURRENT_STATUS)) {
+    console.log('结论：Pass —— 文档检查通过；Phase B 仍关闭（基线未批准）。');
   } else {
     console.log('结论：Pass —— 可进入 Phase B。');
   }
@@ -144,9 +186,11 @@ function main() {
     return;
   }
 
+  CURRENT_STATUS = baseline.status;
   const docs = collectDocuments(baseline);
   checkPlaceholders(docs, baseline);
   checkApproval(baseline, docs);
+  checkNoSourceBeforeApproval(baseline);
   report();
 }
 
