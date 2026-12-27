@@ -93,6 +93,61 @@ function checkNodes(wf) {
   return { nodes, sessions };
 }
 
+/**
+ * 节点声明的 inputs 如果是文档路径，其对应节点必须出现在依赖链路上。
+ * 否则会出现"设计声称读了规范，但规范其实还没定稿"的缝。
+ */
+function checkInputsAreDependencies(nodes) {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const transitive = (id) => {
+    const seen = new Set();
+    const queue = [...(byId.get(id)?.dependsOn || [])];
+    while (queue.length) {
+      const cur = queue.shift();
+      if (seen.has(cur)) continue;
+      seen.add(cur);
+      queue.push(...(byId.get(cur)?.dependsOn || []));
+    }
+    return seen;
+  };
+
+  for (const n of nodes) {
+    const deps = transitive(n.id);
+    for (const input of n.inputs || []) {
+      if (typeof input !== 'string' || !input.startsWith('docs/')) continue;
+      const dir = input.endsWith('/') ? input : input;
+      for (const other of nodes) {
+        if (other.id === n.id) continue;
+        const doc = other.document || '';
+        const hit = doc === dir || doc.startsWith(dir);
+        if (hit && !deps.has(other.id)) {
+          add('Blocker', `${n.id}: inputs 引用了 ${input}（节点 ${other.id}），但它不在依赖链路上`);
+        }
+      }
+    }
+  }
+}
+
+/**
+ * 会话状态的语义校验：finalized 必须有人的确认痕迹，且不得遗留待澄清问题。
+ * 防止 Agent 自己把节点从 in-session 直接写成 finalized 绕过确认点。
+ */
+function checkSessionIntegrity(sessions) {
+  for (const [id, s] of Object.entries(sessions)) {
+    if (s.status === 'finalized') {
+      if (!s.confirmedBy || !s.confirmedAt || !s.finalizedCommit) {
+        add('Blocker', `${id}: 会话为 finalized 但缺少 confirmedBy / confirmedAt / finalizedCommit（未经人确认不得定稿）`);
+      }
+      if ((s.openQuestions || []).length > 0) {
+        add('Blocker', `${id}: 会话为 finalized 但仍有 ${s.openQuestions.length} 个未解决 openQuestions`);
+      }
+    }
+    if (s.status === 'awaiting-approval' && (s.openQuestions || []).length > 0) {
+      add('Blocker', `${id}: 会话为 awaiting-approval 但仍有 openQuestions，不应进入确认点`);
+    }
+  }
+}
+
 function checkDependencies(wf, nodes, sessions) {
   const started = (s) => s && s.status !== 'not-started';
   for (const n of nodes) {
@@ -191,6 +246,8 @@ function main() {
     return;
   }
   const { nodes, sessions } = checkNodes(wf);
+  checkInputsAreDependencies(nodes);
+  checkSessionIntegrity(sessions);
   checkDependencies(wf, nodes, sessions);
   checkReopenedDownstream(nodes, sessions);
   const deviationCount = checkDeviations(wf, sessions);

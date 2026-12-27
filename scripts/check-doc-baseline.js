@@ -67,12 +67,20 @@ function collectDocuments(baseline) {
   return docs;
 }
 
-function checkPlaceholders(docs) {
+function checkPlaceholders(docs, baseline) {
+  // 基线已批准/实施中时，占位内容不再是提醒而是硬阻断：
+  // 批准一份写着"待补充"的文档等于批准了空契约。
+  const approved = APPROVED_STATUSES.includes(baseline.status);
   for (const rel of docs) {
     const abs = path.join(ROOT, rel);
     if (!fs.existsSync(abs)) {
       add('Blocker', `必需文档缺失：${rel}`);
-    } else if (PLACEHOLDER.test(fs.readFileSync(abs, 'utf8'))) {
+      continue;
+    }
+    if (!PLACEHOLDER.test(fs.readFileSync(abs, 'utf8'))) continue;
+    if (approved) {
+      add('Blocker', `基线为 ${baseline.status}，但文档仍为占位内容：${rel}`);
+    } else {
       add('Warning', `仍为模板占位内容：${rel}`);
     }
   }
@@ -82,6 +90,10 @@ function checkApproval(baseline, docs) {
   const status = baseline.status;
   if (!APPROVED_STATUSES.includes(status)) {
     add('Blocker', `文档基线状态为 ${status}，Phase B 未开启（需人工批准后置为 approved）`);
+  }
+
+  if (status === 'approved' && !baseline.approvedCommit) {
+    add('Blocker', '状态为 approved 但缺少 approvedCommit，无法校验文档是否偏离批准版本');
   }
 
   if (baseline.approvedCommit && docs.length > 0) {
@@ -133,7 +145,7 @@ function main() {
   }
 
   const docs = collectDocuments(baseline);
-  checkPlaceholders(docs);
+  checkPlaceholders(docs, baseline);
   checkApproval(baseline, docs);
   report();
 }
