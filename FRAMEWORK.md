@@ -1,7 +1,9 @@
-# AI Development Framework — 设计依据
+# AI Development Framework — 设计依据（历史）
 
-> 本文件是 **project-template 仓库自身的元文档**，说明这套模板为什么长这样、如何被 AI 开发框架驱动。
-> 它不是用模板创建的项目需要填写的业务文档；使用方可以删除或忽略它。
+> **状态：历史设计稿（冻结于 2026-12-27）。不再随流程变化更新。**
+> **现行流程规则的唯一权威是 `AGENTS.md`；本文件与新流程冲突时一律以 `AGENTS.md` 为准。**
+> 保留它的价值只有一个：说明这套流程为什么长这样、放弃了哪些设计（§11 设计原则、§12 取舍）。
+> 本文件是 project-template 仓库自身的元文档，用模板创建的项目可以删除或忽略。
 > 来源：`ideas/AI-Development-Framework.md`、`ideas/PROJECT-DOCUMENTATION-STRUCTURE.md`（精简合并）。
 
 ## 1. 愿景与核心理念
@@ -72,57 +74,11 @@
 
 ## 6. 核心工作流程
 
-### Phase A：Documentation First（不允许生成业务源代码）
-
-| Step | 执行者 | 方法 | 输出 |
-| --- | --- | --- | --- |
-| 1 Project Discovery | Product Spec Agent | `project-discovery` | Overview / Scope / Glossary / Feature Catalog |
-| 2 Project Foundation | Product Spec Agent + Architect Agent | `project-foundation` | Domain Model / Business Rules / System Architecture / Project Structure / Data Model / API Design / 编码与测试规范 |
-| 3 Feature Specification | Product Spec Agent | Specify → Clarify → Plan → Checklist → Tasks | 每个功能的 `spec.md` / `design.md` / `tasks.md` |
-| 4 Documentation Audit | Reviewer Agent | `documentation-audit` | 一致性、完整性、可实施性审查；消除全部 Blocker |
-| 5 Human Approval | 人工 | 审核批准 | 建立文档基线版本 |
-
-### Phase B：Code Implementation（仅 Phase A 批准后可开始）
-
-Implementation Planning（按 Feature Catalog 和 Tasks 定顺序）→ Implementation（Developer Agent，`/speckit-implement`，代码 + 测试）→ Verification（FR/AC 覆盖、架构一致性、测试结果、无关修改）→ Convergence（`/speckit-converge`，处理未完成项与偏差）→ Completion（更新 Tasks、文档与交付报告）。
-
-### 文档级 Agent、多轮会话与编排闭环（模板落地）
-
-粒度从「角色族」下沉到「一份文档 = 一个 Agent」：
-
-- **契约**：`.github/agents/<document>.agent.md` 声明 `node`、`target-document`、`role`、`skills`、`speckit-commands`、`handoffs`；`dependsOn`、`inputs`、`doneCriteria`、`handoff` 集中在 `.ai/workflow.json` 的 `nodes`。契约是薄配置，共性能力全部沉淀到共享 Skill，避免文档数 × Agent 数带来的提示词膨胀。
-- **会话**：每份文档对应一个节点 id 与一份 `.ai/sessions/<node>.json`，状态机 `not-started → in-session → awaiting-approval → finalized`，偏差回流 `reopened`。多轮会话由 Copilot / Agent 运行时承载，仓库只保存可恢复、可审核的状态；Agent 只写自己节点的文件，避免并发覆盖。
-- **编排**：`.ai/workflow.json` 定义节点依赖、交接、按需节点（ADR、文档审查）与人工确认点；人定义编排顺序，Agent 按 `handoffs` 流转，人只在确认点介入。
-- **闭环**：Phase B Verification 发现偏差时不直接改代码打补丁，而是在 `deviations` 登记并按 `closedLoop.routes` 回流到对应文档节点，会话 `reopened` 修订；下游节点重新确认、文档偏离批准版本则重新审批基线；偏差 `resolved` 且会话 `finalized` 后才允许 `/speckit-converge` 重新实施。`scripts/check-workflow.js` 机械检查跳过依赖、节点/会话不一致、偏差未回流、上游重开而下游仍 `finalized`。
-
-这让「想法 → 文档 → 人工批准 → 代码」成为可重复运行、可回流修订的回路，而不只是一条单向流水线。
+> 已迁移：现行流程、节点依赖、会话状态与闭环回流规则见 `AGENTS.md` §2、§4 与 `.ai/workflow.json`。本节不再维护。
 
 ## 7. 文档审批 Gate
 
-不能只依赖 Prompt 要求 Developer 不要提前写代码，需要明确的项目状态管理：`.ai/project-baseline.json`；编排与会话状态则由 `.ai/workflow.json` / `.ai/sessions/` 管理。
-
-状态机：`draft → reviewing → approved → implementing → completed`
-
-Quality Gate 检查项：
-1. 必需文档是否存在；
-2. 所有 Feature 是否有 Spec / Design / Tasks；
-3. FR 是否有对应 AC；
-4. 是否存在 Blocker；
-5. 设计和需求是否一致；
-6. 审批状态是否为 approved；
-7. 文档是否与批准版本一致。
-
-开发前执行：
-
-```bash
-node scripts/check-doc-baseline.js   # 文档与审批基线
-node scripts/check-workflow.js       # 编排结构、依赖顺序、偏差回流
-# 使用 npm 的项目可配置：npm run ai:docs:check / ai:workflow:check
-```
-
-脚本是骨架：`check-doc-baseline.js` 只自动判定 1、2、6、7 与占位内容告警；`check-workflow.js` 负责编排可运行性与闭环回流；3、4、5 仍需 `documentation-audit` 与人工审查。
-
-**注意**：本地脚本和 Agent 指令不是完整的权限隔离机制。要进一步防止绕过，需要 GitHub Actions 必需检查、受保护分支、PR 审批及必要的工作区权限隔离。
+> 已迁移：现行门禁见 `AGENTS.md` 与 `scripts/check-doc-baseline.js`、`scripts/check-workflow.js`、`.github/workflows/ai-docs-gate.yml`。本节不再维护。
 
 ## 8. 需求追踪机制
 
