@@ -1,0 +1,19 @@
+{
+  "status": "draft",
+  "approvedAt": null,
+  "approvedBy": null,
+  "approvedCommit": null,
+  "requiredDocuments": [
+    "docs/project/overview.md",
+    "docs/project/domain.md",
+    "docs/architecture/system-architecture.md",
+    "docs/standards/coding-standards.md",
+    "docs/standards/testing-standards.md"
+  ],
+  "featureDir": "docs/features",
+  "requiredFeatureArtifacts": [
+    "spec.md",
+    "design.md",
+    "tasks.md"
+  ]
+}

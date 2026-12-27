@@ -1,21 +1,110 @@
 # AGENTS.md
 
-本仓库面向 AI Agent 与人类协作者的共同约定。
+本仓库面向 AI Agent 与人类协作者的共同约定。**Spec 是依据，Skills 是工作方法，Agents 是执行者。**
 
-## 开始工作前
+## 0. 铁律
+
+- **先定义、再设计、后编码。文档审核通过之前，不允许进入代码实施阶段。**
+- 单一事实来源：业务规则、技术规范和功能需求只维护一个权威版本。
+- 人工决策：关键业务规则和技术决策由人确认。
+- 不允许猜测：需求不明确时必须提出问题，不擅自补充业务规则。
+- 不过度设计：不为追求文档完整而制造无意义的文档。
+
+## 1. 开始工作前
 
 - 先阅读 `README.md`，再读 `docs/project/overview.md`、`docs/project/domain.md`。
 - 涉及代码改动时，必须阅读 `docs/architecture/system-architecture.md`、`docs/standards/coding-standards.md`、`docs/standards/testing-standards.md`，以及对应功能的 `docs/features/<feature>/` 下三份文档。
+- 检查 `.ai/project-baseline.json` 的 `status`；非 `approved` / `implementing` / `completed` 时不得生成业务源代码。
 - 遇到文档与代码不一致，先指出差异，不要静默按代码行事。
 
-## 功能开发流程
+## 2. 两阶段工作流
+
+### Phase A：Documentation First（不允许生成业务源代码）
+
+| Step | 执行者 | 输出 |
+| --- | --- | --- |
+| 1 Project Discovery | Product Spec Agent | `docs/project/overview.md`（目标、范围、术语、功能清单） |
+| 2 Project Foundation | Product Spec Agent + Architect Agent | `docs/project/domain.md`、`docs/architecture/system-architecture.md`、`docs/standards/` |
+| 3 Feature Specification | Product Spec Agent + Architect Agent | 每个功能的 `spec.md`、`design.md`、`tasks.md` |
+| 4 Documentation Audit | Reviewer Agent | 审查结论 Pass / Warning / **Blocker（禁止开始开发）** |
+| 5 Human Approval | 人工 | 建立文档基线，写入 `.ai/project-baseline.json` |
+
+### Phase B：Code Implementation（Phase A 批准后才可开始）
+
+Implementation Planning → Implementation（Developer Agent，按 Tasks 生成代码与测试）→ Verification（FR/AC 覆盖、架构一致性、测试结果、无关修改）→ Convergence（处理未完成项与偏差）→ Completion（更新 Tasks、文档与交付报告）。
+
+### 审批状态机
+
+```text
+draft → reviewing → approved → implementing → completed
+```
+
+状态由**人工**修改：批准后填写 `approvedAt`、`approvedBy`、`approvedCommit`。文档偏离批准版本时必须重新审批。
+
+开发前门禁（检查必需文档、功能三件套、审批状态、是否与批准版本一致）：
+
+```bash
+node scripts/check-doc-baseline.js
+```
+
+## 3. Agent 角色
+
+| Agent | 职责 | 限制 |
+| --- | --- | --- |
+| `Product Spec Agent` | 理解目标、分析需求、确定范围、识别角色、梳理流程、领域建模、功能清单、验收标准 | 不生成源码、不擅自补充业务规则、不替用户批准需求 |
+| `Architect Agent` | 设计架构、模块边界、数据模型、API，分析依赖与风险，记录 ADR | 不改已批准的需求、不生成业务功能代码、重要决策需人工确认 |
+| `Developer Agent` | 按已批准的 Spec/Design/Tasks 顺序实施，生成代码与测试，更新任务状态，报告偏差 | 不改业务规则/架构、不做无关重构、发现设计问题先报告 |
+| `Reviewer Agent` | 审查需求覆盖、架构一致性、代码质量、测试覆盖、实现偏差，输出审查报告 | 默认只读、不直接改业务代码、不替用户批准文档 |
+
+定义见 `.github/agents/`。不同 Agent 可复用相同 Skills，但职责和权限不同。第一阶段由人工负责流程协调，不设独立 Orchestrator Agent。
+
+Skills 应跨项目复用，不含项目专属业务规则；优先复用 Spec Kit 原生命令（`/speckit-specify`、`/speckit-plan`、`/speckit-tasks`、`/speckit-implement` 等），不重复实现其已有功能。`.github/skills/` 与 `.specify/memory/constitution.md` 由实际的 Spec Kit / Agent Skills 初始化提供，本模板不预造占位文件，以免覆盖或重复创建其原生文件。
+
+## 4. 功能开发流程
 
 按 `spec.md`（做什么）→ `design.md`（怎么做）→ `tasks.md`（拆任务）→ `src/`（实现）的顺序推进。
 需求变更先更新 `spec.md`，再同步 `design.md` 与 `tasks.md`；不要直接改代码绕过文档。
 
-## 约束
+### 信息维护边界（同一项规则只在一个地方维护）
+
+| 信息 | 维护位置 |
+| --- | --- |
+| 项目目标、背景、范围、术语、功能清单 | `docs/project/overview.md` |
+| 业务实体与关系、业务规则、状态流转 | `docs/project/domain.md` |
+| 系统整体架构、技术选型、代码目录约定、数据架构、通用约束 | `docs/architecture/system-architecture.md` |
+| 编码、API 与测试规范 | `docs/standards/` |
+| 重要架构决策（背景、方案、决策、影响） | `docs/decisions/ADR-XXX-*.md` |
+| 具体功能需求与验收标准 | `docs/features/<feature>/spec.md` |
+| 功能技术方案（具体接口、处理流程、实现细节） | `docs/features/<feature>/design.md` |
+| 功能开发任务 | `docs/features/<feature>/tasks.md` |
+| AI 工作规则与角色定义 | `AGENTS.md`、`.github/agents/`、`.github/copilot-instructions.md` |
+| 文档审批状态与基线 | `.ai/project-baseline.json` |
+| 项目不可违反的原则 | `.specify/memory/constitution.md`（由 Spec Kit 初始化） |
+
+**不要把所有内容都写进项目级文档**：架构文档只描述整体架构与通用约束，某功能的具体接口、数据处理流程和实现细节应放在该功能的 `design.md`。
+
+### 需求追踪机制
+
+| 编号 | 含义 |
+| --- | --- |
+| `BR-xxx` | 业务规则（`domain.md`） |
+| `<FEATURE>-xxx` | 功能需求，如 `UM-001`、`OM-001`（`spec.md`；框架通用写法为 `FR-xxx`） |
+| `AC-xxx` | 验收标准（`spec.md`） |
+| `T-<FEATURE>-xxx` | 实施任务（`tasks.md`） |
+
+追踪链：**需求 → 设计落点 → 任务 → `src/` 代码 → 验证方式**。
+每个重要需求都能找到对应设计，每个设计都能找到对应实施任务，每个重要验收标准都能找到验证方式；代码偏离设计时必须报告，需求变化时同步更新文档。
+
+### 推荐文档编写顺序
+
+overview → scope → glossary → domain model → business rules → technology stack → system architecture → project structure → data architecture → standards → constitution → 逐功能规格。
+顺序为推荐，可渐进补齐，不要求一次性完成。
+
+## 5. 约束
 
 - 遵守 `docs/standards/` 中的编码与测试规范，新增代码需配套测试。
-- 重要技术决策（选型、架构调整、引入新依赖）需新增 `docs/decisions/ADR-XXX-*.md`，说明背景、决策与后果，不得只在代码或提交信息中记录。
+- 重要技术决策（选型、架构调整、引入新依赖）需新增 `docs/decisions/ADR-XXX-*.md`，说明背景、决策与后果，不得只在代码或提交信息中记录；重要决策需人工确认。
+- 代码变更后同步更新正式文档，保持文档一致性。
 - 不修改与本任务无关的文档或代码；改动保持最小范围。
 - `docs/` 中的占位内容（"待补充"）仅在被明确要求时替换为真实内容，不要臆造业务规则。
+- 本地脚本和 Agent 指令不是完整的权限隔离机制；防止绕过还需 GitHub Actions 必需检查、受保护分支、PR 审批及必要的工作区权限隔离。
