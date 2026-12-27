@@ -1,0 +1,11 @@
+{
+  "node": "order-management.tasks",
+  "document": "docs/features/order-management/tasks.md",
+  "status": "not-started",
+  "round": 0,
+  "openQuestions": [],
+  "drafts": [],
+  "confirmedBy": null,
+  "confirmedAt": null,
+  "finalizedCommit": null
+}

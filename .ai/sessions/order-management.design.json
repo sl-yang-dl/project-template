@@ -1,0 +1,11 @@
+{
+  "node": "order-management.design",
+  "document": "docs/features/order-management/design.md",
+  "status": "not-started",
+  "round": 0,
+  "openQuestions": [],
+  "drafts": [],
+  "confirmedBy": null,
+  "confirmedAt": null,
+  "finalizedCommit": null
+}

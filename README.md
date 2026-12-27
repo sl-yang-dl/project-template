@@ -38,8 +38,9 @@
 | **分层文档骨架**（Spec） | 项目是什么、业务是什么、系统怎么组织、必须遵守什么、每个功能要做什么、为什么这么决策 | `docs/`、`AGENTS.md` |
 | **AI 角色与协作约定**（Agents / Skills） | 谁负责写规格、谁负责架构、谁实施、谁审查；各自的输入、输出、限制 | `AGENTS.md`、`.github/agents/` |
 | **文档审批门禁**（Quality Gate） | 把"不许提前写代码"从口头约束变成可机械检查的状态 | `.ai/project-baseline.json`、`scripts/check-doc-baseline.js` |
+| **编排清单与会话状态** | 让「每份文档由专属 Agent 多轮会话生成、人编排成闭环」可运行、可检查 | `.ai/workflow.json`、`.ai/sessions/`、`scripts/check-workflow.js` |
 
-三者关系：**Spec 是依据，Skills 是工作方法，Agents 是执行者**。Skills 跨项目复用、不含项目专属业务规则；优先复用 Spec Kit 原生命令，不重复造轮子。
+核心关系：**Spec 是依据，Skills 是工作方法，Agents 是执行者，编排清单是它们的运行顺序与状态**。Skills 跨项目复用、不含项目专属业务规则；优先复用 Spec Kit 原生命令，不重复造轮子。
 
 ## 工作流：从想法到交付
 
@@ -62,6 +63,8 @@
         → 处理偏差 → 更新 Tasks 与文档 → 交付
 ```
 
+每份文档由 `.github/agents/` 中的**文档级 Agent 契约**生成，Agent 自带 `.github/skills/` 里的 Skills 组合，经多轮会话收敛出一份文档；人按 `.ai/workflow.json` 编排节点，Agent 按 `handoffs` 流转，人只在确认点介入。Verification 的偏差按 `closedLoop` 回流到对应文档节点重新修订，形成闭环而不只是单向流水线。
+
 审批状态机：`draft → reviewing → approved → implementing → completed`（状态由**人工**修改）。
 
 `FRAMEWORK.md` 记录这套流程的设计依据、Agent/Skill 详细设计与路线图，是本仓库的元文档，用模板创建的项目可以删除或忽略它。
@@ -70,17 +73,20 @@
 
 1. **用模板建仓库**：GitHub 上 "Use this template"，或直接 clone 后清空 `.git` 重新初始化。`src/README.md` 只是占位文件，有真实源码后可删除。
 2. **替换示例功能**：`docs/features/user-management/` 与 `order-management/` 是结构示例，替换为你自己的功能目录，按 `spec.md → design.md → tasks.md` 编写。
-3. **填项目级文档**（推荐顺序）：`overview` → 范围/术语 → 领域模型/业务规则 → 技术选型/架构/目录约定/数据架构 → 规范 → 逐功能规格。模板内均已合并到 `docs/project/overview.md`、`docs/project/domain.md`、`docs/architecture/system-architecture.md`、`docs/standards/`。所有占位内容标记为"待补充"，**不要留着占位就批准**。
-4. **按追踪链组织内容**：`BR-xxx` 业务规则 → `<FEATURE>-xxx` 需求 → `design.md` 设计落点 → `T-<FEATURE>-xxx` 任务 → `AC-xxx` 验收标准 → 代码与测试。完整约定见 `AGENTS.md`。
-5. **审查后跑门禁**：
+3. **按编排清单发起 Agent 会话**：`.ai/workflow.json` 的 `nodes` 定义每份文档的专属 Agent、Skills 组合、依赖 `dependsOn`、交接 `handoff` 与完成标准 `doneCriteria`。人按依赖顺序发起会话，Agent 按 `handoffs` 流转；功能级契约按 `<feature>` 实例化。
+4. **多轮会话收敛一份文档**：每轮的澄清、草稿、确认结果落到 `.ai/sessions/<node>.json`（`not-started → in-session → awaiting-approval → finalized`），Agent 只写自己节点的文档与会话文件。项目级文档推荐顺序：`overview` → 范围/术语 → 领域模型/业务规则 → 技术选型/架构/目录约定/数据架构 → 规范 → 逐功能规格，模板内已合并到 `docs/project/overview.md`、`docs/project/domain.md`、`docs/architecture/system-architecture.md`、`docs/standards/`。占位内容标记"待补充"，**不要留着占位就批准**。
+5. **按追踪链组织内容**：`BR-xxx` 业务规则 → `<FEATURE>-xxx` 需求 → `design.md` 设计落点 → `T-<FEATURE>-xxx` 任务 → `AC-xxx` 验收标准 → 代码与测试。完整约定见 `AGENTS.md`。
+6. **审查后跑门禁**（两个都跑）：
 
    ```bash
-   node scripts/check-doc-baseline.js
-   # 使用 npm 的项目可配置：npm run ai:docs:check
+   node scripts/check-doc-baseline.js   # 文档齐全 + 审批基线
+   node scripts/check-workflow.js       # 编排结构 + 依赖顺序 + 偏差回流
+   # 使用 npm 的项目可配置：npm run ai:docs:check / ai:workflow:check
    ```
 
-   检查必需文档、每个功能的三件套、占位内容、审批状态、文档是否偏离批准版本；输出 Pass / Warning / **Blocker（退出码 1，禁止实施）**。
-6. **人工批准**：填写 `.ai/project-baseline.json` 的 `status: approved`、`approvedAt`、`approvedBy`、`approvedCommit`，此时 `src/` 才允许出现业务代码。文档后续偏离批准版本需重新审批。
+   输出 Pass / Warning / **Blocker（退出码 1，禁止实施）**。
+7. **人工批准**：填写 `.ai/project-baseline.json` 的 `status: approved`、`approvedAt`、`approvedBy`、`approvedCommit`，此时 `src/` 才允许出现业务代码。
+8. **闭环回流**：Phase B 发现偏差 → 在 `.ai/workflow.json` 的 `deviations` 登记 → 按 `closedLoop.routes` 回流到对应文档节点、会话置 `reopened` 修订 → 下游重新确认、必要时重新审批基线 → 偏差 `resolved` 且会话 `finalized` 后才允许重新实施。不直接改代码打补丁。
 
 > AI Agent 请从 `AGENTS.md` 开始读，它定义了工作入口、铁律、信息维护边界与约束。
 
@@ -91,9 +97,16 @@ project/
 ├── README.md                      项目入口（本文件）
 ├── AGENTS.md                      Agent 工作入口：流程、规则、文档边界
 ├── FRAMEWORK.md                   [元文档] 模板的设计依据，使用方可忽略
-├── .github/agents/                4 个 Agent 角色：product-spec / architect / developer / reviewer
-├── .ai/project-baseline.json      审批状态、必需文档与功能产物清单
-├── scripts/check-doc-baseline.js  Quality Gate 骨架
+├── .github/
+│   ├── agents/                    4 个角色模板 + 9 份文档级 Agent 契约
+│   └── skills/                    5 个自定义 Skill（document-session 等）
+├── .ai/
+│   ├── workflow.json              编排清单：节点、依赖、交接、确认点、闭环回流
+│   ├── project-baseline.json      审批状态、必需文档与功能产物清单
+│   └── sessions/                  每份文档的多轮会话状态
+├── scripts/
+│   ├── check-doc-baseline.js      Quality Gate：文档与审批基线
+│   └── check-workflow.js          编排结构、依赖顺序、偏差回流
 ├── docs/
 │   ├── project/                   项目是什么（overview.md、domain.md）
 │   ├── architecture/              系统怎么设计（system-architecture.md）
@@ -105,8 +118,8 @@ project/
 
 ## 边界与取舍
 
-- **不是 Spec Kit 的替代品**，也不是独立 Agent 平台：第一阶段直接复用 Copilot Custom Agents / Agent Skills / Spec Kit 能力。
-- **不预造 `.github/skills/`、`.specify/` 与 Spec Kit 原生文件占位**，交由实际初始化过程生成，避免覆盖或重复创建。
+- **不是 Spec Kit 的替代品**，也不是独立 Agent 平台或自动 Orchestrator：第一阶段直接复用 Copilot Custom Agents / Agent Skills / Spec Kit 能力，**人定义编排顺序，Agent 按 `handoffs` 流转，人只在确认点介入**。
+- **自定义 Skills 落薄定义**（`.github/skills/`，5 个），让 Agent 的 `skills` 组合有可引用的契约；**`.specify/` 与 Spec Kit 原生命令仍不造文件**，交由实际初始化过程生成，避免覆盖或重复创建。文档级 Agent 只用薄契约 + 共享 Skill 组合，不为每份文档写一套提示词。
 - **保持 `docs/features/` 与非编号目录**，未采用框架设计稿中的 `specs/`、`01~05` 编号与 `plan.md` 命名；`domain.md` 合并领域模型与业务规则。目的是让项目级文档数量可控。
 - **文档数量不是成功指标**。真正关注的是需求可追踪性、开发遵循度、测试覆盖、文档一致性与 AI 返工率；不为追求文档完整而制造无意义的文档。
 - 本地脚本与 Agent 指令**不是完整的权限隔离机制**；要防止绕过还需 GitHub Actions 必需检查、受保护分支与 PR 审批（后续动作）。

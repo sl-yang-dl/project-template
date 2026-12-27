@@ -1,0 +1,11 @@
+{
+  "node": "system-architecture",
+  "document": "docs/architecture/system-architecture.md",
+  "status": "not-started",
+  "round": 0,
+  "openQuestions": [],
+  "drafts": [],
+  "confirmedBy": null,
+  "confirmedAt": null,
+  "finalizedCommit": null
+}

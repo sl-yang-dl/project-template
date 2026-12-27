@@ -1,0 +1,11 @@
+{
+  "node": "user-management.spec",
+  "document": "docs/features/user-management/spec.md",
+  "status": "not-started",
+  "round": 0,
+  "openQuestions": [],
+  "drafts": [],
+  "confirmedBy": null,
+  "confirmedAt": null,
+  "finalizedCommit": null
+}

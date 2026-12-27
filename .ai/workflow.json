@@ -1,0 +1,210 @@
+{
+  "version": "1",
+  "orchestration": "human-defined",
+  "description": "人定义编排顺序，Agent 按 handoffs 流转，人只在确认点介入。每份文档对应一个文档级 Agent 契约与一份会话状态；多轮会话由 Copilot / Agent 运行时承载，本清单只定义契约、依赖、状态与闭环回流规则。",
+  "sessionStates": ["not-started", "in-session", "awaiting-approval", "finalized", "reopened"],
+  "sessionDir": ".ai/sessions",
+  "skillsDir": ".github/skills",
+  "speckitCommands": [
+    "/speckit-constitution",
+    "/speckit-specify",
+    "/speckit-clarify",
+    "/speckit-plan",
+    "/speckit-checklist",
+    "/speckit-tasks",
+    "/speckit-analyze",
+    "/speckit-implement",
+    "/speckit-converge"
+  ],
+  "nodes": [
+    {
+      "id": "overview",
+      "document": "docs/project/overview.md",
+      "agent": ".github/agents/overview.agent.md",
+      "role": "Product Spec Agent",
+      "skills": ["document-session", "project-discovery"],
+      "speckitCommands": [],
+      "inputs": ["人提供的项目想法与业务需求"],
+      "dependsOn": [],
+      "doneCriteria": ["目标与范围明确", "用户角色与核心场景明确", "术语表非空", "无未解决的关键问题"],
+      "handoff": "domain"
+    },
+    {
+      "id": "domain",
+      "document": "docs/project/domain.md",
+      "agent": ".github/agents/domain.agent.md",
+      "role": "Product Spec Agent",
+      "skills": ["document-session", "project-discovery", "project-foundation"],
+      "speckitCommands": [],
+      "inputs": ["docs/project/overview.md", "人确认的业务规则与约束"],
+      "dependsOn": ["overview"],
+      "doneCriteria": ["核心概念与关系齐全", "业务规则编号 BR-xxx 可引用", "状态流转与不变量明确"],
+      "handoff": "system-architecture"
+    },
+    {
+      "id": "system-architecture",
+      "document": "docs/architecture/system-architecture.md",
+      "agent": ".github/agents/system-architecture.agent.md",
+      "role": "Architect Agent",
+      "skills": ["document-session", "project-foundation"],
+      "speckitCommands": ["/speckit-plan"],
+      "inputs": ["docs/project/overview.md", "docs/project/domain.md"],
+      "dependsOn": ["overview", "domain"],
+      "doneCriteria": ["模块划分与依赖清晰", "数据设计与 API 约定一致", "架构覆盖全部需求", "非功能要求明确"],
+      "handoff": "coding-standards"
+    },
+    {
+      "id": "coding-standards",
+      "document": "docs/standards/coding-standards.md",
+      "agent": ".github/agents/coding-standards.agent.md",
+      "role": "Architect Agent",
+      "skills": ["document-session", "project-foundation"],
+      "speckitCommands": ["/speckit-constitution"],
+      "inputs": ["docs/architecture/system-architecture.md"],
+      "dependsOn": ["system-architecture"],
+      "doneCriteria": ["语言与工具链明确", "目录与命名约定明确", "错误处理和日志规范明确"],
+      "handoff": "testing-standards"
+    },
+    {
+      "id": "testing-standards",
+      "document": "docs/standards/testing-standards.md",
+      "agent": ".github/agents/testing-standards.agent.md",
+      "role": "Architect Agent",
+      "skills": ["document-session", "project-foundation", "feature-specification"],
+      "speckitCommands": ["/speckit-constitution"],
+      "inputs": ["docs/architecture/system-architecture.md", "docs/standards/coding-standards.md"],
+      "dependsOn": ["system-architecture", "coding-standards"],
+      "doneCriteria": ["测试分层与命名明确", "覆盖率门槛明确", "CI 必跑检查明确"],
+      "handoff": "documentation-audit"
+    },
+    {
+      "id": "user-management.spec",
+      "document": "docs/features/user-management/spec.md",
+      "agent": ".github/agents/feature-spec.agent.md",
+      "role": "Product Spec Agent",
+      "skills": ["document-session", "feature-specification"],
+      "speckitCommands": ["/speckit-specify", "/speckit-clarify", "/speckit-checklist"],
+      "inputs": ["docs/project/domain.md", "docs/architecture/system-architecture.md", "功能清单"],
+      "dependsOn": ["domain", "system-architecture"],
+      "doneCriteria": ["需求编号可追踪", "重要需求均有 AC 验收标准", "无 Open Questions 遗留"],
+      "handoff": "user-management.design"
+    },
+    {
+      "id": "user-management.design",
+      "document": "docs/features/user-management/design.md",
+      "agent": ".github/agents/feature-design.agent.md",
+      "role": "Architect Agent",
+      "skills": ["document-session", "project-foundation", "feature-specification"],
+      "speckitCommands": ["/speckit-plan"],
+      "inputs": ["docs/features/user-management/spec.md", "docs/standards/"],
+      "dependsOn": ["user-management.spec", "system-architecture"],
+      "doneCriteria": ["每个需求编号有设计落点", "接口/数据/异常/测试策略齐全", "符合架构与规范约束"],
+      "handoff": "user-management.tasks"
+    },
+    {
+      "id": "user-management.tasks",
+      "document": "docs/features/user-management/tasks.md",
+      "agent": ".github/agents/feature-tasks.agent.md",
+      "role": "Architect Agent",
+      "skills": ["document-session", "feature-specification"],
+      "speckitCommands": ["/speckit-tasks"],
+      "inputs": ["docs/features/user-management/design.md"],
+      "dependsOn": ["user-management.design"],
+      "doneCriteria": ["每个任务有编号、关联需求、依赖与 DoD", "Tasks 覆盖设计全部落点"],
+      "handoff": "documentation-audit"
+    },
+    {
+      "id": "order-management.spec",
+      "document": "docs/features/order-management/spec.md",
+      "agent": ".github/agents/feature-spec.agent.md",
+      "role": "Product Spec Agent",
+      "skills": ["document-session", "feature-specification"],
+      "speckitCommands": ["/speckit-specify", "/speckit-clarify", "/speckit-checklist"],
+      "inputs": ["docs/project/domain.md", "docs/architecture/system-architecture.md", "功能清单"],
+      "dependsOn": ["domain", "system-architecture"],
+      "doneCriteria": ["需求编号可追踪", "重要需求均有 AC 验收标准", "无 Open Questions 遗留"],
+      "handoff": "order-management.design"
+    },
+    {
+      "id": "order-management.design",
+      "document": "docs/features/order-management/design.md",
+      "agent": ".github/agents/feature-design.agent.md",
+      "role": "Architect Agent",
+      "skills": ["document-session", "project-foundation", "feature-specification"],
+      "speckitCommands": ["/speckit-plan"],
+      "inputs": ["docs/features/order-management/spec.md", "docs/standards/"],
+      "dependsOn": ["order-management.spec", "system-architecture"],
+      "doneCriteria": ["每个需求编号有设计落点", "接口/数据/异常/测试策略齐全", "符合架构与规范约束"],
+      "handoff": "order-management.tasks"
+    },
+    {
+      "id": "order-management.tasks",
+      "document": "docs/features/order-management/tasks.md",
+      "agent": ".github/agents/feature-tasks.agent.md",
+      "role": "Architect Agent",
+      "skills": ["document-session", "feature-specification"],
+      "speckitCommands": ["/speckit-tasks"],
+      "inputs": ["docs/features/order-management/design.md"],
+      "dependsOn": ["order-management.design"],
+      "doneCriteria": ["每个任务有编号、关联需求、依赖与 DoD", "Tasks 覆盖设计全部落点"],
+      "handoff": "documentation-audit"
+    }
+  ],
+  "onDemandNodes": [
+    {
+      "id": "adr",
+      "document": "docs/decisions/ADR-XXX-*.md",
+      "agent": ".github/agents/adr.agent.md",
+      "role": "Architect Agent",
+      "skills": ["document-session", "project-foundation"],
+      "inputs": ["架构设计", "人确认的技术决策"],
+      "note": "按需生成，不纳入必需文档清单；重要技术决策必须经人工确认"
+    },
+    {
+      "id": "documentation-audit",
+      "document": "documentation-review.md",
+      "agent": ".github/agents/reviewer.agent.md",
+      "role": "Reviewer Agent",
+      "skills": ["documentation-audit"],
+      "speckitCommands": ["/speckit-analyze", "/speckit-checklist"],
+      "inputs": ["全部必需文档", "各节点会话状态"],
+      "note": "Phase A 收口节点，产出审查结论 Pass / Warning / Blocker；不生成业务代码"
+    }
+  ],
+  "confirmationPoints": [
+    {
+      "id": "approve-baseline",
+      "after": "documentation-audit",
+      "actor": "human",
+      "action": "审核全部文档与会话状态，把 .ai/project-baseline.json 置为 approved 并填写 approvedAt / approvedBy / approvedCommit",
+      "gate": "node scripts/check-doc-baseline.js && node scripts/check-workflow.js"
+    },
+    {
+      "id": "approve-decisions",
+      "when": "出现重要技术决策或业务规则变更",
+      "actor": "human",
+      "action": "确认后由对应 Agent 落文档/ADR，必要时重新审批基线"
+    }
+  ],
+  "closedLoop": {
+    "trigger": "Phase B 的 Verification 发现实现偏差、需求变化或验收不通过",
+    "principle": "偏差不直接改代码打补丁；先回流到对应文档节点，重开会话修订，再重新批准、重新实施",
+    "routes": [
+      { "deviation": "需求或验收标准不清 / 需求变更", "targetNode": "<feature>.spec", "reopen": true },
+      { "deviation": "设计与需求不一致 / 架构偏离", "targetNode": "<feature>.design", "reopen": true },
+      { "deviation": "任务遗漏或拆分不合理", "targetNode": "<feature>.tasks", "reopen": true },
+      { "deviation": "业务规则冲突", "targetNode": "domain", "reopen": true },
+      { "deviation": "架构或规范不适用", "targetNode": "system-architecture", "reopen": true },
+      { "deviation": "编码/测试规范不适用", "targetNode": "coding-standards 或 testing-standards", "reopen": true }
+    ],
+    "rules": [
+      "每个偏差在 .ai/workflow.json 的 deviations 中登记：id、描述、targetNode、status(open/resolved)、来源(Verification 报告或人工)",
+      "对应节点会话状态置为 reopened，记录新一轮澄清与草稿，修订后重新走确认点",
+      "目标节点重开时，其传递依赖的下游节点会话须重新确认，不得仍停留在 finalized（check-workflow.js 会报 Blocker）",
+      "文档偏离批准版本时基线需重新审批：更新 approvedAt / approvedBy / approvedCommit",
+      "只有偏差 status=resolved 且会话 finalized 后，才允许 /speckit-converge 重新实施",
+      "check-workflow.js 对未回流或已 resolved 但会话未 finalized 的偏差报 Blocker"
+    ]
+  },
+  "deviations": []
+}

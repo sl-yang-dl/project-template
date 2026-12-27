@@ -1,0 +1,11 @@
+{
+  "node": "domain",
+  "document": "docs/project/domain.md",
+  "status": "not-started",
+  "round": 0,
+  "openQuestions": [],
+  "drafts": [],
+  "confirmedBy": null,
+  "confirmedAt": null,
+  "finalizedCommit": null
+}

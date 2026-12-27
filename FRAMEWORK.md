@@ -52,19 +52,21 @@
 | Developer Agent | 阅读已批准的 Spec/Design/Tasks，按任务顺序实施，生成代码与测试，更新任务状态，报告偏差 | `src/` 代码 + 测试 | 不改业务规则/架构、不做无关重构、发现设计问题先报告 |
 | Reviewer Agent | 审查需求覆盖、架构一致性、代码质量、测试覆盖率、实现偏差 | Documentation Review / Code Review / Verification Report | 默认只读、不直接改业务代码、不替用户批准文档 |
 
-第一阶段由人工负责流程协调，不急于开发独立 Orchestrator Agent。
+**人定义编排顺序，Agent 按 `handoffs` 流转，人只在确认点介入**，不急于开发独立 Orchestrator Agent。
 
-角色定义见 `.github/agents/`；`tools` 等运行时字段以实际 Copilot 版本为准，避免覆盖原生配置。
+这 4 个是**角色模板**（`role`）。模板落地时进一步细化为「每份文档一个专业 Agent」：文档级 Agent 契约是薄配置，声明 `target-document` 与 `skills` 组合，功能级契约按 `<feature>` 实例化，见 §6。角色定义见 `.github/agents/`；`tools` 等运行时字段以实际 Copilot 版本为准，避免覆盖原生配置。
 
 ## 5. Skills 设计
 
-三个自定义核心 Skills（**跨项目复用，暂不在本模板内造占位文件，交给 Agent Skills / Spec Kit 初始化**）：
+自定义核心 Skills（**跨项目复用；本模板落薄定义供 Agent 组合引用，Spec Kit 原生命令仍不造文件**）：
 
 | Skill | 目的 | 主要输出 |
 | --- | --- | --- |
 | `project-discovery` | 理解项目和整理需求：背景资料、用户目标、范围、角色、核心业务对象、业务流程、需求缺失与冲突、功能清单 | `overview.md`、`scope.md`、`glossary.md`、`feature-catalog.md` |
 | `project-foundation` | 建立项目级基础文档：领域模型、业务规则、架构、模块边界、数据模型、API 规范、编码/测试规范 | `domain-model.md`、`business-rules.md`、`system-architecture.md`、`project-structure.md`、`data-model.md`、`api-design.md`、`coding-standards.md`、`testing-standards.md` |
 | `documentation-audit` | 审查文档是否足以指导 AI 开发：目标/范围/功能清单/业务规则、每个功能是否有 Spec、重要需求是否有 AC、架构是否覆盖需求、数据模型与 API 是否一致、Tasks 是否覆盖设计、是否存在未解决的关键问题 | `documentation-review.md`；结论 Pass / Warning / **Blocker（禁止开始开发）** |
+| `document-session` | **所有文档级 Agent 必备**：定义多轮会话收敛方法（澄清 → 草稿 → 落盘 → 确认 → 定稿 → 交接），把每轮结果写入会话状态文件 | `.ai/sessions/<node>.json` 的 `round` / `openQuestions` / `drafts` / 状态 |
+| `feature-specification` | 功能规格与验收标准、任务拆分：需求编号、AC、Given/When/Then、任务依赖与 DoD | `spec.md` / `design.md` / `tasks.md`（优先复用 Spec Kit 原生命令） |
 
 优先复用 Spec Kit 原生命令：`/speckit-constitution`、`/speckit-specify`、`/speckit-clarify`、`/speckit-plan`、`/speckit-checklist`、`/speckit-tasks`、`/speckit-analyze`、`/speckit-implement`、`/speckit-converge`。
 
@@ -84,9 +86,20 @@
 
 Implementation Planning（按 Feature Catalog 和 Tasks 定顺序）→ Implementation（Developer Agent，`/speckit-implement`，代码 + 测试）→ Verification（FR/AC 覆盖、架构一致性、测试结果、无关修改）→ Convergence（`/speckit-converge`，处理未完成项与偏差）→ Completion（更新 Tasks、文档与交付报告）。
 
+### 文档级 Agent、多轮会话与编排闭环（模板落地）
+
+粒度从「角色族」下沉到「一份文档 = 一个 Agent」：
+
+- **契约**：`.github/agents/<document>.agent.md` 声明 `node`、`target-document`、`role`、`skills`、`speckit-commands`、`handoffs`；`dependsOn`、`inputs`、`doneCriteria`、`handoff` 集中在 `.ai/workflow.json` 的 `nodes`。契约是薄配置，共性能力全部沉淀到共享 Skill，避免文档数 × Agent 数带来的提示词膨胀。
+- **会话**：每份文档对应一个节点 id 与一份 `.ai/sessions/<node>.json`，状态机 `not-started → in-session → awaiting-approval → finalized`，偏差回流 `reopened`。多轮会话由 Copilot / Agent 运行时承载，仓库只保存可恢复、可审核的状态；Agent 只写自己节点的文件，避免并发覆盖。
+- **编排**：`.ai/workflow.json` 定义节点依赖、交接、按需节点（ADR、文档审查）与人工确认点；人定义编排顺序，Agent 按 `handoffs` 流转，人只在确认点介入。
+- **闭环**：Phase B Verification 发现偏差时不直接改代码打补丁，而是在 `deviations` 登记并按 `closedLoop.routes` 回流到对应文档节点，会话 `reopened` 修订；下游节点重新确认、文档偏离批准版本则重新审批基线；偏差 `resolved` 且会话 `finalized` 后才允许 `/speckit-converge` 重新实施。`scripts/check-workflow.js` 机械检查跳过依赖、节点/会话不一致、偏差未回流、上游重开而下游仍 `finalized`。
+
+这让「想法 → 文档 → 人工批准 → 代码」成为可重复运行、可回流修订的回路，而不只是一条单向流水线。
+
 ## 7. 文档审批 Gate
 
-不能只依赖 Prompt 要求 Developer 不要提前写代码，需要明确的项目状态管理：`.ai/project-baseline.json`。
+不能只依赖 Prompt 要求 Developer 不要提前写代码，需要明确的项目状态管理：`.ai/project-baseline.json`；编排与会话状态则由 `.ai/workflow.json` / `.ai/sessions/` 管理。
 
 状态机：`draft → reviewing → approved → implementing → completed`
 
@@ -102,11 +115,12 @@ Quality Gate 检查项：
 开发前执行：
 
 ```bash
-node scripts/check-doc-baseline.js
-# 使用 npm 的项目可配置：npm run ai:docs:check
+node scripts/check-doc-baseline.js   # 文档与审批基线
+node scripts/check-workflow.js       # 编排结构、依赖顺序、偏差回流
+# 使用 npm 的项目可配置：npm run ai:docs:check / ai:workflow:check
 ```
 
-脚本是骨架，只自动判定 1、2、6、7 与占位内容告警；3、4、5 仍需 `documentation-audit` 与人工审查。
+脚本是骨架：`check-doc-baseline.js` 只自动判定 1、2、6、7 与占位内容告警；`check-workflow.js` 负责编排可运行性与闭环回流；3、4、5 仍需 `documentation-audit` 与人工审查。
 
 **注意**：本地脚本和 Agent 指令不是完整的权限隔离机制。要进一步防止绕过，需要 GitHub Actions 必需检查、受保护分支、PR 审批及必要的工作区权限隔离。
 
@@ -161,14 +175,20 @@ FR-001
 | --- | --- |
 | 项目级 / 功能级 / 规范级 / 决策级文档分层 | 已落地（`docs/`、`AGENTS.md`） |
 | 4 个 Agent 角色定义 | 已落地占位（`.github/agents/`，运行时字段待按 Copilot 版本补全） |
+| 文档级 Agent 契约（一文档一 Agent，自带 Skills 组合） | 已落地 9 份薄契约（`.github/agents/`），功能级按 `<feature>` 实例化 |
+| 5 个自定义 Skills | 已落地薄定义（`.github/skills/`），`document-session` 为所有 Agent 必备 |
+| 编排清单、人工确认点、闭环回流规则 | 已落地（`.ai/workflow.json`） |
+| 多轮会话状态 | 已落地 11 个初始状态文件（`.ai/sessions/`，全部 `not-started`） |
 | 审批状态机与必需文档清单 | 已落地（`.ai/project-baseline.json`，初始 `draft`） |
-| Quality Gate 机械检查 | 已落地骨架（`scripts/check-doc-baseline.js`） |
+| Quality Gate 机械检查 | 已落地骨架（`scripts/check-doc-baseline.js`、`scripts/check-workflow.js`） |
 | 两阶段工作流、追踪链、维护边界、编写顺序 | 已落地（`AGENTS.md`、`README.md`） |
-| 3 个自定义 Skills、`.specify/memory/constitution.md`、Spec Kit 原生命令 | **未生成占位文件**，由实际的 Spec Kit / Agent Skills 初始化提供，避免覆盖或重复创建其原生文件 |
+| `.specify/memory/constitution.md`、Spec Kit 原生命令 | **未生成占位文件**，由实际的 Spec Kit 初始化提供，避免覆盖或重复创建其原生文件；原生命令在契约中以 `speckit-commands` 引用 |
 | `specs/` 目录、`01~05` 编号前缀、`plan.md`、`checklists/`、ADR 四位编号 | **未采用**，见下方取舍 |
 | GitHub Actions 必需检查、受保护分支、PR 审批 | 后续动作（Milestone 2/3） |
 
 取舍理由：框架设计稿建议 `specs/<NNN-feature>/` 与 `docs/01-project/` 等编号目录，本模板保持用户既定的 `docs/features/` 与非编号目录；`domain.md` 合并领域模型与业务规则，`design.md` 对应框架中的 `plan.md`/Technical Design，ADR 平铺在 `docs/decisions/`。这样项目级文档数量可控，符合原则 10「不过度设计」。若后续需要完整对齐 Spec Kit 原生结构，应在初始化 Spec Kit 时统一迁移，而不是在模板里同时维护两套。
+
+Skills 的取舍有调整：原先「暂不造占位文件」是为了避免与运行时初始化冲突；但「Agent 自带多个 Skills」需要可引用的组合契约，因此本模板落 5 个**自定义 Skill 薄定义**（`.github/skills/`），而 Spec Kit 原生命令依旧只登记不造文件。文档级 Agent 也只用薄配置 + 共享 Skill 组合，不写重复的大段提示词，以维持原则 8「能力复用」与原则 10。
 
 ## 13. 最终目标
 

@@ -5,6 +5,7 @@
 ## 0. 铁律
 
 - **先定义、再设计、后编码。文档审核通过之前，不允许进入代码实施阶段。**
+- **每份文档由专属 Agent 经多轮会话生成；人编排 Agent，Agent 按 handoffs 流转，偏差必须回流到文档而不是直接改代码。**
 - 单一事实来源：业务规则、技术规范和功能需求只维护一个权威版本。
 - 人工决策：关键业务规则和技术决策由人确认。
 - 不允许猜测：需求不明确时必须提出问题，不擅自补充业务规则。
@@ -15,6 +16,7 @@
 - 先阅读 `README.md`，再读 `docs/project/overview.md`、`docs/project/domain.md`。
 - 涉及代码改动时，必须阅读 `docs/architecture/system-architecture.md`、`docs/standards/coding-standards.md`、`docs/standards/testing-standards.md`，以及对应功能的 `docs/features/<feature>/` 下三份文档。
 - 检查 `.ai/project-baseline.json` 的 `status`；非 `approved` / `implementing` / `completed` 时不得生成业务源代码。
+- 检查 `.ai/workflow.json` 中自己所在节点的 `dependsOn`、`skills`、`doneCriteria` 与 `.ai/sessions/<node>.json` 的会话状态；依赖未 `finalized` 不得启动。
 - 遇到文档与代码不一致，先指出差异，不要静默按代码行事。
 
 ## 2. 两阶段工作流
@@ -41,10 +43,11 @@ draft → reviewing → approved → implementing → completed
 
 状态由**人工**修改：批准后填写 `approvedAt`、`approvedBy`、`approvedCommit`。文档偏离批准版本时必须重新审批。
 
-开发前门禁（检查必需文档、功能三件套、审批状态、是否与批准版本一致）：
+开发前门禁（两个脚本都要跑）：
 
 ```bash
-node scripts/check-doc-baseline.js
+node scripts/check-doc-baseline.js   # 必需文档、功能三件套、审批状态、批准版本一致性
+node scripts/check-workflow.js       # 编排结构、依赖顺序、偏差回流
 ```
 
 ## 3. Agent 角色
@@ -56,11 +59,34 @@ node scripts/check-doc-baseline.js
 | `Developer Agent` | 按已批准的 Spec/Design/Tasks 顺序实施，生成代码与测试，更新任务状态，报告偏差 | 不改业务规则/架构、不做无关重构、发现设计问题先报告 |
 | `Reviewer Agent` | 审查需求覆盖、架构一致性、代码质量、测试覆盖、实现偏差，输出审查报告 | 默认只读、不直接改业务代码、不替用户批准文档 |
 
-定义见 `.github/agents/`。不同 Agent 可复用相同 Skills，但职责和权限不同。第一阶段由人工负责流程协调，不设独立 Orchestrator Agent。
+定义见 `.github/agents/`，这 4 个是**角色模板**（`role`），文档级 Agent 契约见 §4。不同 Agent 可复用相同 Skills，但职责和权限不同。**人定义编排顺序，Agent 按 `handoffs` 流转，人只在确认点介入**，不设独立 Orchestrator Agent。
 
-Skills 应跨项目复用，不含项目专属业务规则；优先复用 Spec Kit 原生命令（`/speckit-specify`、`/speckit-plan`、`/speckit-tasks`、`/speckit-implement` 等），不重复实现其已有功能。`.github/skills/` 与 `.specify/memory/constitution.md` 由实际的 Spec Kit / Agent Skills 初始化提供，本模板不预造占位文件，以免覆盖或重复创建其原生文件。
+Skills 应跨项目复用，不含项目专属业务规则；优先复用 Spec Kit 原生命令，不重复实现其已有功能。自定义 Skill 的薄定义落在 `.github/skills/`；`.specify/memory/constitution.md` 仍由实际 Spec Kit 初始化提供，避免覆盖或重复创建其原生文件。
 
-## 4. 功能开发流程
+## 4. 文档级 Agent、会话与编排闭环
+
+**每份文档由一个专业 Agent 通过多轮会话生成；Agent 自带多个 Skills；人定义编排顺序，Agent 按 handoffs 流转，人只在确认点介入。**
+
+### 文档级 Agent
+
+- `.github/agents/` 中 4 个 `*.agent.md` 是角色模板；文档级契约按文档类型定义（`overview`、`domain`、`system-architecture`、`coding-standards`、`testing-standards`、`feature-spec`、`feature-design`、`feature-tasks`、`adr`），功能级契约按 `<feature>` 实例化。
+- 每份契约声明 `target-document`、`skills` 组合、`inputs`、`handoffs`；`dependsOn`、`doneCriteria`、`handoff` 在 `.ai/workflow.json` 中。契约是薄配置，共性能力沉淀到共享 Skill。
+- `.github/skills/` 提供 5 个自定义 Skill：`document-session`（所有 Agent 必备，多轮会话收敛与状态落盘）、`project-discovery`、`project-foundation`、`feature-specification`、`documentation-audit`。**自定义 Skill 落薄定义；Spec Kit 原生命令仍不造文件**，在契约中以 `speckit-commands` 引用。
+
+### 多轮会话
+
+- 一份文档对应一个节点 id 与一份 `.ai/sessions/<node>.json`；状态机 `not-started → in-session → awaiting-approval → finalized`，偏差回流时 `reopened`。
+- 每轮会话：恢复状态 → 对照 `doneCriteria` 提问澄清 → 写草稿 → 落盘（`round`、`openQuestions`、`drafts`）→ 确认点由人审阅 → 定稿 → `handoff`。
+- Agent 只写自己节点的文档与会话文件，不跨节点覆盖；`dependsOn` 未 `finalized` 不得启动。
+
+### 编排与闭环
+
+- `.ai/workflow.json` 是编排清单：`nodes`（文档 / Agent / Skills / 依赖 / 交接 / 完成标准）、`onDemandNodes`（ADR、文档审查）、`confirmationPoints`、`closedLoop`、`deviations`。
+- 确认点由人介入：审核文档与会话状态 → 把 `.ai/project-baseline.json` 置为 `approved`。
+- **闭环**：Phase B Verification 发现偏差时不直接改代码打补丁，而是在 `deviations` 登记并回流到 `closedLoop.routes` 指定的文档节点，会话置 `reopened` 修订；下游节点重新确认；文档偏离批准版本则重新审批基线；偏差 `resolved` 且会话 `finalized` 后才允许 `/speckit-converge` 重新实施。
+- `check-workflow.js` 对跳过依赖、节点/会话不一致、偏差未回流、上游重开而下游仍 `finalized` 报 Blocker。
+
+## 5. 功能开发流程
 
 按 `spec.md`（做什么）→ `design.md`（怎么做）→ `tasks.md`（拆任务）→ `src/`（实现）的顺序推进。
 需求变更先更新 `spec.md`，再同步 `design.md` 与 `tasks.md`；不要直接改代码绕过文档。
@@ -78,6 +104,9 @@ Skills 应跨项目复用，不含项目专属业务规则；优先复用 Spec K
 | 功能技术方案（具体接口、处理流程、实现细节） | `docs/features/<feature>/design.md` |
 | 功能开发任务 | `docs/features/<feature>/tasks.md` |
 | AI 工作规则与角色定义 | `AGENTS.md`、`.github/agents/`、`.github/copilot-instructions.md` |
+| 文档级 Agent 契约与 Skill 组合 | `.github/agents/`、`.github/skills/`、`.ai/workflow.json` |
+| 多轮会话状态（轮次、待澄清、草稿、确认） | `.ai/sessions/<node>.json` |
+| 编排依赖、确认点、偏差回流 | `.ai/workflow.json` |
 | 文档审批状态与基线 | `.ai/project-baseline.json` |
 | 项目不可违反的原则 | `.specify/memory/constitution.md`（由 Spec Kit 初始化） |
 
@@ -98,13 +127,14 @@ Skills 应跨项目复用，不含项目专属业务规则；优先复用 Spec K
 ### 推荐文档编写顺序
 
 overview → scope → glossary → domain model → business rules → technology stack → system architecture → project structure → data architecture → standards → constitution → 逐功能规格。
-顺序为推荐，可渐进补齐，不要求一次性完成。
+顺序为推荐，可渐进补齐，不要求一次性完成。机器可读的编排顺序（含依赖与交接）以 `.ai/workflow.json` 的 `nodes` 为准。
 
-## 5. 约束
+## 6. 约束
 
 - 遵守 `docs/standards/` 中的编码与测试规范，新增代码需配套测试。
 - 重要技术决策（选型、架构调整、引入新依赖）需新增 `docs/decisions/ADR-XXX-*.md`，说明背景、决策与后果，不得只在代码或提交信息中记录；重要决策需人工确认。
 - 代码变更后同步更新正式文档，保持文档一致性。
+- 偏差回流遵循 `.ai/workflow.json` 的 `closedLoop`：先重开对应文档会话修订并重新批准，再改代码；不得绕过编排直接打补丁。
 - 不修改与本任务无关的文档或代码；改动保持最小范围。
 - `docs/` 中的占位内容（"待补充"）仅在被明确要求时替换为真实内容，不要臆造业务规则。
 - 本地脚本和 Agent 指令不是完整的权限隔离机制；防止绕过还需 GitHub Actions 必需检查、受保护分支、PR 审批及必要的工作区权限隔离。
