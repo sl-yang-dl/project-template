@@ -149,19 +149,19 @@ function checkSessionIntegrity(sessions) {
 }
 
 /**
- * 依赖校验只约束"进入确认点"与"定稿"两个时刻，不约束起草。
- * 允许并行起草（in-session / reopened），因为人的真实节奏常常是先让 AI 把一批
- * 文档草出来，再按依赖顺序逐份确认；把顺序卡在审批点上，既不耽误起草，也保住了
- * "下游不能拿未定稿的上游去交付"这条底线。
+ * 依赖校验只约束"定稿"这一个时刻，不约束起草，也不约束排队等人审。
+ * - 起草（in-session / reopened）：允许并行，人的真实节奏是先让 AI 草一批再逐份确认。
+ * - 排队审批（awaiting-approval）：允许，人可以对一批文档一次性审。
+ * - 定稿（finalized）：必须依赖已 finalized——下游不能拿未定稿的上游去交付。
  */
 function checkDependencies(wf, nodes, sessions) {
-  const started = (s) => s && ['awaiting-approval', 'finalized'].includes(s.status);
+  const started = (s) => s && s.status === 'finalized';
   for (const n of nodes) {
     if (!started(sessions[n.id])) continue;
     for (const dep of n.dependsOn || []) {
       const depSession = sessions[dep];
       if (!depSession || depSession.status !== 'finalized') {
-        add('Blocker', `${n.id}: 已${sessions[n.id].status === 'finalized' ? '定稿' : '进入确认点'}，但依赖 ${dep} 未 finalized，编排顺序被跳过`);
+        add('Blocker', `${n.id}: 已定稿，但依赖 ${dep} 未 finalized，编排顺序被跳过`);
       }
     }
   }
