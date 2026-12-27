@@ -47,6 +47,8 @@ draft → reviewing → approved → implementing → completed
 
 状态由**人工**修改：批准后填写 `approvedAt`、`approvedBy`、`approvedCommit`。文档偏离批准版本时必须重新审批。
 
+文档基线锁的是**规格与设计**：`docs/features/*/tasks.md` 的任务状态属于执行记录，随 Phase B 推进变化，不计入偏离（见 `project-baseline.json` 的 `excludeFromDrift`）；改动 `spec.md` / `design.md` 或项目级文档则必须重新审批基线。
+
 开发前门禁（两个脚本都要跑）：
 
 ```bash

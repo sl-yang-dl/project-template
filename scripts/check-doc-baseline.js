@@ -34,6 +34,20 @@ const IGNORED_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', '.git
 const results = [];
 const add = (level, message) => results.push({ level, message });
 
+/**
+ * 文档偏离检查的排除项：tasks.md 的任务状态是执行记录，随 Phase B 推进变化，
+ * 不属于被基线锁定的"规格与设计"。模式支持 * 与 **，分别匹配单段与跨段。
+ */
+function globToRegExp(pattern) {
+  const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  const withStars = escaped.replace(/\*\*/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\u0000/g, '.*');
+  return new RegExp(`^${withStars}$`);
+}
+
+function isExcludedFromDrift(rel, patterns) {
+  return (patterns || []).some((p) => globToRegExp(p).test(rel));
+}
+
 function git(args) {
   try {
     return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
@@ -106,8 +120,9 @@ function checkApproval(baseline, docs) {
     add('Blocker', '状态为 approved 但缺少 approvedCommit，无法校验文档是否偏离批准版本');
   }
 
-  if (baseline.approvedCommit && docs.length > 0) {
-    const changed = git(['diff', '--name-only', baseline.approvedCommit, '--', ...docs]);
+  const lockedDocs = docs.filter((rel) => !isExcludedFromDrift(rel, baseline.excludeFromDrift));
+  if (baseline.approvedCommit && lockedDocs.length > 0) {
+    const changed = git(['diff', '--name-only', baseline.approvedCommit, '--', ...lockedDocs]);
     if (changed === null) {
       add('Warning', `无法对比批准提交 ${baseline.approvedCommit}（git 不可用或提交不存在）`);
     } else if (changed) {

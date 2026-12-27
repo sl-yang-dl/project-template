@@ -15,5 +15,8 @@
     "spec.md",
     "design.md",
     "tasks.md"
+  ],
+  "excludeFromDrift": [
+    "docs/features/*/tasks.md"
   ]
 }
