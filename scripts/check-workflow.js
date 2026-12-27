@@ -148,14 +148,20 @@ function checkSessionIntegrity(sessions) {
   }
 }
 
+/**
+ * 依赖校验只约束"进入确认点"与"定稿"两个时刻，不约束起草。
+ * 允许并行起草（in-session / reopened），因为人的真实节奏常常是先让 AI 把一批
+ * 文档草出来，再按依赖顺序逐份确认；把顺序卡在审批点上，既不耽误起草，也保住了
+ * "下游不能拿未定稿的上游去交付"这条底线。
+ */
 function checkDependencies(wf, nodes, sessions) {
-  const started = (s) => s && s.status !== 'not-started';
+  const started = (s) => s && ['awaiting-approval', 'finalized'].includes(s.status);
   for (const n of nodes) {
     if (!started(sessions[n.id])) continue;
     for (const dep of n.dependsOn || []) {
       const depSession = sessions[dep];
       if (!depSession || depSession.status !== 'finalized') {
-        add('Blocker', `${n.id}: 已启动但依赖 ${dep} 未 finalized，编排顺序被跳过`);
+        add('Blocker', `${n.id}: 已${sessions[n.id].status === 'finalized' ? '定稿' : '进入确认点'}，但依赖 ${dep} 未 finalized，编排顺序被跳过`);
       }
     }
   }
@@ -224,10 +230,12 @@ function summarize(wf, sessions, deviationCount) {
     process.exitCode = 1;
   } else if (pending === total) {
     console.log('结论：Pass（结构校验通过）—— 编排尚未启动，等待人按清单发起第一个 Agent 会话。');
-  } else if (pending > 0 || results.length > 0) {
-    console.log('结论：Warning —— 编排进行中，存在未完成节点，需人工确认进度。');
-  } else {
+  } else if ((counts['finalized'] || 0) === total) {
     console.log('结论：Pass —— 全部节点已定稿，无未回流偏差。');
+  } else {
+    console.log(
+      `结论：Warning —— 编排进行中（起草中 ${counts['in-session'] || 0} / 待确认 ${counts['awaiting-approval'] || 0} / 重开 ${counts['reopened'] || 0}），尚无 Blocker。`,
+    );
   }
 }
 
