@@ -22,12 +22,15 @@ const crypto = require('node:crypto');
 
 const ROOT = path.resolve(__dirname, '..');
 const SHARED_PATHS = ['scripts', 'AGENTS.md', '.github/skills', '.github/agents'];
+// 模板专属、衍生项目不需要的文件
+const TEMPLATE_ONLY = new Set(['scripts/init-project.js']);
 
 function walk(abs, base = abs, acc = new Map()) {
   if (!fs.existsSync(abs)) return acc;
   const stat = fs.statSync(abs);
   if (stat.isFile()) {
     const rel = path.relative(base, abs);
+    if (TEMPLATE_ONLY.has(rel)) return acc;
     const hash = crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
     acc.set(rel, hash);
     return acc;
