@@ -35,11 +35,13 @@
 
 | 能力 | 解决的问题 | 对应文件 |
 | --- | --- | --- |
+| **起项目脚手架** | 一条命令生成 nodes / 会话 / 文档骨架 / draft 基线，不用手工删示例、手写 JSON | `scripts/init-project.js` |
 | **分层文档骨架**（Spec） | 项目是什么、业务是什么、系统怎么组织、必须遵守什么、每个功能要做什么、为什么这么决策 | `docs/` |
 | **一套填好的示例链路** | 让 AI 知道「好文档长什么样」：BR → 需求 → 设计落点 → 任务 → AC 全链贯通 | `docs/features/*/` |
 | **AI 角色与协作约定**（Agents / Skills） | 谁负责写规格、谁负责架构、谁实施、谁审查；各自的输入、输出、限制 | `AGENTS.md`、`.github/agents/`、`.github/skills/` |
-| **文档审批门禁**（Quality Gate） | 把"不许提前写代码"变成会返回退出码的机械检查 | `.ai/project-baseline.json`、`scripts/`、`.github/workflows/` |
+| **文档审批门禁**（Quality Gate） | 把"不许提前写代码"变成会返回退出码的机械检查；主干与 PR 分级 | `.ai/project-baseline.json`、`scripts/`、`.github/workflows/` |
 | **编排清单与会话状态** | 让「每份文档由专属 Agent 多轮会话生成、人编排成闭环」可运行、可检查 | `.ai/workflow.json`、`.ai/sessions/`、`scripts/check-workflow.js` |
+| **追踪链与进度巡检** | 编号闭合（BR → 需求 → 设计 → 任务 → AC）与"现在到哪了"不再靠人肉翻文档 | `scripts/check-traceability.js`、`scripts/status.js` |
 
 核心关系：**Spec 是依据，Skills 是工作方法，Agents 是执行者，编排清单是它们的运行顺序与状态**。Skills 跨项目复用、不含项目专属业务规则；优先复用 Spec Kit 原生命令，不重复造轮子。
 
@@ -55,8 +57,10 @@
 
 ## 快速开始
 
-1. **建仓库**：GitHub "Use this template"，或 clone 后清空 `.git` 重新初始化。
-2. **先读示例，再替换**：`docs/` 下是一套**填好的示例工程**——「小型电商下单系统」，含 11 条业务规则、2 个功能的完整三件套、2 份 ADR。它同时是「合格文档长什么样」的样板。用 `src/README.md` 之外的占位可删；替换时保持同样的结构与追踪链密度：
+> 逐步操作、命令、高频 Blocker 对照表和真实踩坑见 [`USAGE.md`](USAGE.md)；已知缺口与改进优先级见 [`IMPROVEMENTS.md`](IMPROVEMENTS.md)。
+
+1. **建项目**：`node scripts/init-project.js --name "项目名" --features a,b --dir ../my-project`（一条命令生成骨架，不复制示例业务文档）。手工方式见 `USAGE.md`。
+2. **先读示例，再替换**：本仓库 `docs/` 下是一套**填好的示例工程**——「小型电商下单系统」，含 11 条业务规则、2 个功能的完整三件套、2 份 ADR。它同时是「合格文档长什么样」的样板（`init` 生成的新项目不带这套示例）。替换时保持同样的结构与追踪链密度：
    - `docs/project/overview.md`：为什么做、为谁做、边界
    - `docs/project/domain.md`：概念、`BR-xxx` 业务规则、状态流转
    - `docs/architecture/system-architecture.md`：分层、模块、关键流程、数据
@@ -94,8 +98,12 @@ project/
 │   ├── project-baseline.json      审批状态、必需文档与功能产物清单
 │   └── sessions/                  每份文档的多轮会话状态
 ├── scripts/
-│   ├── check-doc-baseline.js      文档齐全 + 审批基线 + 提前写码
-│   └── check-workflow.js          编排结构 + 依赖 + 会话语义 + 偏差回流
+│   ├── check-doc-baseline.js      文档齐全 + 审批基线 + 提前写码 + 偏离/编排 hash
+│   ├── check-workflow.js          编排结构 + 依赖 + 会话语义 + 偏差回流 + 功能覆盖
+│   ├── check-traceability.js      追踪链 BR → 需求 → 设计 → 任务 → AC（仅告警）
+│   ├── status.js                  进度视图：节点状态与下一步
+│   ├── init-project.js            从模板生成新项目骨架
+│   └── sync-check.js              对比衍生项目与模板是否漂移
 ├── docs/
 │   ├── project/                   overview.md、domain.md
 │   ├── architecture/              system-architecture.md
@@ -115,6 +123,7 @@ project/
 
 ## 参考
 
+- 怎么用：`USAGE.md`；该改善什么：`IMPROVEMENTS.md`
 - 流程规则：`AGENTS.md`；编排清单：`.ai/workflow.json`
 - 设计依据（历史）：`FRAMEWORK.md`
 - Agent 角色定义：`.github/agents/`

@@ -1,8 +1,14 @@
 name: AI Docs Gate
 
 # 把"不许提前写代码"从本地约定变成 CI 上的必需检查。
-# 需要在仓库设置里把 "AI Docs Gate / docs-gate" 设为 required status check，
+# 需要在仓库设置里把 "AI Docs Gate / gate-pr" 与 "gate-main" 设为 required status check，
 # 并保护默认分支，否则门禁仍可绕过。
+#
+# 两个 job 故意分开：
+# - PR：用 --allow-draft。基线未批准时 PR 仍可提（起草阶段本来就没批准），
+#   但占位内容、批准后文档偏离、未批准却出现源码，照常阻断。
+# - 主干：用严格版。推送到 main/master 时若基线仍是 draft，必须失败——
+#   否则"批准前不得写代码"这条铁律在主干上永远不会生效。
 
 on:
   pull_request:
@@ -10,7 +16,8 @@ on:
     branches: [main, master]
 
 jobs:
-  docs-gate:
+  gate-pr:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +31,26 @@ jobs:
       - name: 编排与会话一致性
         run: node scripts/check-workflow.js
 
-      # --allow-draft：基线未批准时不因"未批准"本身失败，
-      # 但占位内容、批准后文档偏离、基线未批准却出现 src/ 源码，仍然阻断。
-      - name: 文档基线与 Phase B 门禁
+      - name: 文档基线与 Phase B 门禁（PR：未批准不阻断，其余照常）
         run: node scripts/check-doc-baseline.js --allow-draft
+
+      - name: 追踪链（BR → FR → AC → 任务），仅告警
+        run: node scripts/check-traceability.js
+
+  gate-main:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 编排与会话一致性
+        run: node scripts/check-workflow.js
+
+      - name: 文档基线与 Phase B 门禁（主干：基线未批准直接阻断）
+        run: node scripts/check-doc-baseline.js

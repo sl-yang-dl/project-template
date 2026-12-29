@@ -372,6 +372,12 @@
   ],
   "closedLoop": {
     "trigger": "Phase B 的 Verification 发现实现偏差、需求变化或验收不通过",
+    "phaseATrigger": {
+      "when": "documentation-audit 判 Blocker（Phase A 文档审查未通过）",
+      "action": "按审查报告指出问题的文档，把对应节点会话置 reopened 修订；修订后重跑 documentation-audit",
+      "baseline": "基线保持当前状态（draft / reviewing），不涉及重新审批——此时本来就没有已批准的基线",
+      "note": "Phase A 内的修订不登记到 deviations；只有进入 Phase B 后、实现与已批准文档不符时才登记偏差"
+    },
     "principle": "偏差不直接改代码打补丁；先回流到对应文档节点，重开会话修订，再重新批准、重新实施",
     "routes": [
       {
@@ -406,7 +412,8 @@
       }
     ],
     "rules": [
-      "每个偏差在 .ai/workflow.json 的 deviations 中登记：id、描述、targetNode、status(open/resolved)、来源(Verification 报告或人工)",
+      "每个偏差在 .ai/workflow.json 的 deviations 中登记：id、描述、targetNode、affectedNodes(受影响节点列表)、status(open/resolved)、来源(Verification 报告或人工)",
+      "affectedNodes 必须列出所有受影响的节点；少列一个，下游就会拿着旧结论交付（check-workflow.js 会校验它们是否都已重开/重新定稿）",
       "对应节点会话状态置为 reopened，记录新一轮澄清与草稿，修订后重新走确认点",
       "目标节点重开时，其传递依赖的下游节点会话须重新确认，不得仍停留在 finalized（check-workflow.js 会报 Blocker）",
       "文档偏离批准版本时基线需重新审批：更新 approvedAt / approvedBy / approvedCommit",

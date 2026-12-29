@@ -19,7 +19,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const ROOT = path.resolve(__dirname, '..');
+const rootArg = process.argv.indexOf('--root');
+const ROOT = rootArg > -1 && process.argv[rootArg + 1]
+  ? path.resolve(process.argv[rootArg + 1])
+  : path.resolve(__dirname, '..');
 const WORKFLOW_FILE = path.join(ROOT, '.ai', 'workflow.json');
 
 const results = [];
@@ -195,20 +198,84 @@ function checkDeviations(wf, sessions) {
       add('Blocker', `偏差 ${d.id || '(无 id)'}: targetNode 未指向有效节点 ${d.targetNode}`);
       continue;
     }
+    // affectedNodes：这条偏差还波及哪些节点。不全列出来，下游就会拿着旧结论交付。
+    const affected = Array.isArray(d.affectedNodes) ? d.affectedNodes : [];
+    for (const node of affected) {
+      if (!sessions[node]) {
+        add('Blocker', `偏差 ${d.id}: affectedNodes 含未定义节点 ${node}`);
+      }
+    }
     const s = sessions[d.targetNode];
     if (d.status === 'resolved') {
       if (s.status !== 'finalized') {
         add('Blocker', `偏差 ${d.id}: 已标记 resolved，但 ${d.targetNode} 会话未 finalized（${s.status}）`);
       }
+      for (const node of affected) {
+        if (node === d.targetNode || !sessions[node]) continue;
+        if (sessions[node].status !== 'finalized') {
+          add('Blocker', `偏差 ${d.id}: 已标记 resolved，但受影响节点 ${node} 未 finalized（${sessions[node].status}）`);
+        }
+      }
     } else if (d.status === 'open') {
       if (s.status !== 'reopened' && s.status !== 'in-session') {
         add('Blocker', `偏差 ${d.id}: 未回流到 ${d.targetNode} 会话（当前 ${s.status}），禁止收敛`);
+      }
+      for (const node of affected) {
+        if (node === d.targetNode || !sessions[node]) continue;
+        if (sessions[node].status === 'finalized') {
+          add('Blocker', `偏差 ${d.id}: 受影响节点 ${node} 仍为 finalized，需置 reopened 或重新确认`);
+        }
       }
     } else {
       add('Blocker', `偏差 ${d.id}: status 必须为 open 或 resolved`);
     }
   }
   return deviations.length;
+}
+
+/**
+ * 功能目录与编排节点的双向校验。
+ * - workflow 有节点但文档缺文件：checkNodes 已报。
+ * - 文档已存在但编排里没有节点：这里报——否则新功能会游离在流程外（有文档、没会话、没人跑）。
+ * - .ai/sessions 里存在孤立会话文件：报 Warning。
+ */
+function checkFeatureCoverage(wf, nodes) {
+  if (!exists('.ai/project-baseline.json')) return;
+  let baseline;
+  try {
+    baseline = readJSON('.ai/project-baseline.json');
+  } catch {
+    return;
+  }
+  const featureDir = baseline.featureDir || 'docs/features';
+  const artifacts = baseline.requiredFeatureArtifacts || ['spec.md', 'design.md', 'tasks.md'];
+  const absDir = path.join(ROOT, featureDir);
+  if (fs.existsSync(absDir)) {
+    const features = fs
+      .readdirSync(absDir, { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name)
+      .sort();
+    const documented = new Set(nodes.map((n) => n.document));
+    for (const feature of features) {
+      for (const artifact of artifacts) {
+        const rel = `${featureDir}/${feature}/${artifact}`;
+        if (fs.existsSync(path.join(ROOT, rel)) && !documented.has(rel)) {
+          add('Blocker', `功能 ${feature} 的 ${artifact} 已存在，但 workflow.json 没有对应节点（新功能游离在流程外）`);
+        }
+      }
+    }
+  }
+
+  const sessionDir = wf.sessionDir || '.ai/sessions';
+  const ids = new Set(nodes.map((n) => n.id));
+  if (fs.existsSync(path.join(ROOT, sessionDir))) {
+    for (const file of fs.readdirSync(path.join(ROOT, sessionDir))) {
+      if (!file.endsWith('.json')) continue;
+      const id = file.replace(/\.json$/, '');
+      if (!ids.has(id)) add('Warning', `${sessionDir}/${file}: 孤立会话文件（workflow.json 无对应节点）`);
+    }
+  }
 }
 
 function summarize(wf, sessions, deviationCount) {
@@ -258,6 +325,7 @@ function main() {
   checkSessionIntegrity(sessions);
   checkDependencies(wf, nodes, sessions);
   checkReopenedDownstream(nodes, sessions);
+  checkFeatureCoverage(wf, nodes);
   const deviationCount = checkDeviations(wf, sessions);
   summarize(wf, sessions, deviationCount);
 }

@@ -49,12 +49,17 @@ draft → reviewing → approved → implementing → completed
 
 文档基线锁的是**规格与设计**：`docs/features/*/tasks.md` 的任务状态属于执行记录，随 Phase B 推进变化，不计入偏离（见 `project-baseline.json` 的 `excludeFromDrift`）；改动 `spec.md` / `design.md` 或项目级文档则必须重新审批基线。
 
-开发前门禁（两个脚本都要跑）：
+开发前门禁（前两个是硬门禁，必须都过；后两个是巡检工具）：
 
 ```bash
-node scripts/check-doc-baseline.js   # 必需文档、功能三件套、审批状态、批准版本一致性
-node scripts/check-workflow.js       # 编排结构、依赖顺序、偏差回流
+node scripts/check-doc-baseline.js   # 必需文档、功能三件套、审批状态、批准版本一致性、提前写码
+node scripts/check-workflow.js       # 编排结构、依赖顺序、偏差回流、功能目录与节点双向覆盖
+
+node scripts/check-traceability.js   # 追踪链 BR → 需求 → 设计 → 任务 → AC，默认仅告警
+node scripts/status.js               # 进度视图：每节点状态、谁该动、下一步
 ```
+
+`check-doc-baseline.js` 受 `.ai/project-baseline.json` 配置：`sourceDirs` 指定允许出现业务代码的目录（默认 `src`），`orchestrationHash` 记录批准时的编排 hash（`npm run ai:workflow:hash` 生成），`excludeFromDrift` 排除不计入偏离的文档。
 
 ## 3. Agent 角色
 
@@ -89,6 +94,7 @@ Skills 应跨项目复用，不含项目专属业务规则；优先复用 Spec K
 
 - `.ai/workflow.json` 是编排清单：`nodes`（文档 / Agent / Skills / 依赖 / 交接 / 完成标准）、`onDemandNodes`（ADR、文档审查）、`confirmationPoints`、`closedLoop`、`deviations`。
 - 确认点由人介入：审核文档与会话状态 → 把 `.ai/project-baseline.json` 置为 `approved`。
+- **Phase A 内的返工**：`documentation-audit` 判 Blocker 时，按审查报告把问题文档的会话置 `reopened` 修订，修订后重跑审查。此时基线仍是 `draft` / `reviewing`，不涉及"重新审批"（详见 `.ai/workflow.json` 的 `closedLoop.phaseATrigger`）。Phase A 的返工不登记到 `deviations`——`deviations` 只记 Phase B 中"实现与已批准文档不符"。
 - **闭环**：Phase B Verification 发现偏差时不直接改代码打补丁，而是在 `deviations` 登记并回流到 `closedLoop.routes` 指定的文档节点，会话置 `reopened` 修订；下游节点重新确认；文档偏离批准版本则重新审批基线；偏差 `resolved` 且会话 `finalized` 后才允许 `/speckit-converge` 重新实施。
 - `check-workflow.js` 对跳过依赖、节点/会话不一致、偏差未回流、上游重开而下游仍 `finalized` 报 Blocker。
 

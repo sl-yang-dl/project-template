@@ -18,5 +18,9 @@
   ],
   "excludeFromDrift": [
     "docs/features/*/tasks.md"
-  ]
+  ],
+  "sourceDirs": [
+    "src"
+  ],
+  "orchestrationHash": null
 }

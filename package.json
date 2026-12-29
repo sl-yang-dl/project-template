@@ -8,7 +8,15 @@
     "ai:docs:check:draft": "node scripts/check-doc-baseline.js --allow-draft",
     "ai:workflow:check": "node scripts/check-workflow.js",
     "ai:check": "node scripts/check-doc-baseline.js && node scripts/check-workflow.js",
-    "ai:check:ci": "node scripts/check-doc-baseline.js --allow-draft && node scripts/check-workflow.js"
+    "ai:check:ci": "node scripts/check-doc-baseline.js --allow-draft && node scripts/check-workflow.js",
+    "ai:status": "node scripts/status.js",
+    "ai:trace": "node scripts/check-traceability.js",
+    "ai:trace:strict": "node scripts/check-traceability.js --strict",
+    "ai:workflow:hash": "node scripts/check-doc-baseline.js --print-orchestration-hash",
+    "ai:sync": "node scripts/sync-check.js",
+    "init": "node scripts/init-project.js"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "templateVersion": "0.2.0",
+  "template": true
 }
