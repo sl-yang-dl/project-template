@@ -31,7 +31,7 @@ node scripts/init-project.js --name "Daily Practice" \
   --dir ../daily-practice --source-dirs src
 ```
 
-它会：复制门禁脚本 / `AGENTS.md` / `.github/`、按 `--features` 生成 `workflow.json` 的 nodes 与同名会话文件、生成 docs 骨架（含每功能三件套）、生成 `draft` 基线、写 `package.json` 与 `README.md`；**不复制示例业务文档**。生成完直接 `cd` 过去跑 `npm run ai:status` 即可。
+它会：复制门禁脚本 / `AGENTS.md` / `.github/`、按 `--features` 生成 `workflow.json` 的 nodes 与同名会话文件、生成 docs 骨架（含每功能三件套，只给章节结构、不预置需求/AC/任务编号——内容由各节点会话写）、生成 `draft` 基线、写 `package.json` 与 `README.md`；**不复制示例业务文档**。生成完直接 `cd` 过去跑 `npm run ai:status` 即可。
 
 ### Step 1 手工建仓（不用 init 时）
 
@@ -174,7 +174,7 @@ Phase B 发现"代码和文档对不上"，**不允许直接改代码打补丁**
 
 每个功能在 `docs/features/<f>/verification.md` 逐条记 AC：`AC | 验证方式（测试名/命令/手工步骤） | 结果 | 备注`。偏差的 `source` 写 `verification.md#AC-xxx`，就能从"哪个验收项没过"直接跳到"该改哪份文档"。这个文件是执行记录，**不列入必需文档、不计入文档偏离**，可以随时更新。
 
-新项目的 `npm run init` 会为每个功能生成这份骨架；已有项目可跑 `node scripts/check-traceability.js --report docs/reviews/traceability.md` 生成待补清单。
+`npm run init` 只为你生成表头与填写说明（不填任何编号）；AC 清单由各功能 `.spec` 会话定稿后，实施者在 Phase B 逐条填写。已有项目的待补清单用 `node scripts/check-traceability.js --report docs/reviews/traceability.md` 生成。
 
 | 偏差类型 | 回流到 | 下游要重新确认的 |
 | --- | --- | --- |

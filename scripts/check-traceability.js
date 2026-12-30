@@ -95,6 +95,7 @@ function main() {
     .sort();
 
   let checked = 0;
+  const drafting = []; // 还没有任何需求编号：Phase A 未起草，不算断链
   for (const feature of features) {
     const spec = read(`${featureDir}/${feature}/spec.md`);
     const design = read(`${featureDir}/${feature}/design.md`);
@@ -108,7 +109,7 @@ function main() {
     // 需求编号集合：以 spec 里"定义位置"出现的编号为准（排除容器前缀与顺带引用）
     const reqs = definitionsIn(spec);
     if (reqs.size === 0) {
-      add('Warning', `${feature}/spec.md: 未发现形如 <PREFIX>-001 的需求编号（应在表格第一列、标题或列表开头定义）`, feature);
+      drafting.push(feature);
       continue;
     }
     const prefixes = new Set([...reqs].map((r) => r.replace(/-\d+$/, '')));
@@ -169,6 +170,9 @@ function main() {
   const out = [];
   out.push('追踪链检查 / Traceability Check');
   out.push('─'.repeat(64));
+  if (drafting.length) {
+    out.push(`[Note   ] ${drafting.join('、')}：spec.md 尚未定义需求编号（Phase A 起草中，不计断链）`);
+  }
   if (results.length === 0) {
     out.push(`[Pass   ] ${checked} 个功能的 BR → 需求 → 设计 → 任务 → AC 编号闭合，未发现断链`);
   } else {

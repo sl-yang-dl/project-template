@@ -204,9 +204,13 @@ ADR 属于按需产物，不列入 \`.ai/project-baseline.json\` 的必需文档
 };
 
 for (const f of features) {
+  // 只生成结构与章节标题，不预置需求编号、不写"示例需求行"：
+  // spec / design / tasks 的内容由 <f>.spec / <f>.design / <f>.tasks 三个节点的会话生成，
+  // 脚本插手内容会让"看起来有需求、其实没人写"。
   doc[`docs/features/${f}/spec.md`] = `# ${name} — ${f} 功能需求（spec）
 
 > 上游：\`docs/project/overview.md\`、\`docs/project/domain.md\`
+> 本文件由节点 \`${f}.spec\` 的多轮会话写入；骨架只给结构，编号由会话按真实需求定义。
 
 ## 功能目标
 
@@ -216,21 +220,22 @@ for (const f of features) {
 
 | 角色 | 场景 | 期望结果 |
 | --- | --- | --- |
-| 待补充 | 待补充 | 待补充 |
 
 ## 需求列表
 
 | 编号 | 需求 | 优先级 | 关联业务规则 |
 | --- | --- | --- | --- |
-| ${f.toUpperCase().slice(0, 2)}-001 | 待补充 | P0 | BR-001 |
+
+<!-- 待补充：编号形如 <PREFIX>-001，与 domain.md 的 BR-xxx 关联；空表不代表没有需求，代表还没起草 -->
 
 ## 验收标准
 
-- [ ] AC-${f.toUpperCase().slice(0, 2)}-001 待补充（Given / When / Then）
+<!-- 待补充：每条重要需求至少一个 AC-xxx（Given / When / Then），AC 编号可与需求编号不同序 -->
 `;
   doc[`docs/features/${f}/design.md`] = `# ${name} — ${f} 技术设计（design）
 
 > 上游：\`spec.md\`、\`docs/architecture/system-architecture.md\`、\`docs/standards/\`
+> 本文件由节点 \`${f}.design\` 的多轮会话写入。
 
 ## 设计目标与取舍
 
@@ -250,38 +255,40 @@ for (const f of features) {
 
 ## 与需求 / 业务规则的对应
 
-<!-- 每个需求编号都要能在这里找到落点，格式：需求编号 → 设计章节 -->
+<!-- 待补充：spec 里每个需求编号都要在这里有落点，格式「需求编号 → 章节」 -->
 
 ## 测试策略
 
 <!-- 待补充 -->
 `;
-  doc[`docs/features/${f}/verification.md`] = `# ${name} — ${f} 验证记录（verification）
-
-> Phase B 产物：逐条 AC 记录验证方式与结果。发现的偏差登记到 \`.ai/workflow.json\` 的 \`deviations\`，
-> \`source\` 写 \`verification.md#AC-xxx\`，把"哪个验收项没过"与"回流到哪份文档"连起来。
-
-## 验收结果
-
-| AC | 验证方式 | 结果 | 备注 |
-| --- | --- | --- | --- |
-| AC-${f.toUpperCase().slice(0, 2)}-001 | 待补充：测试名 / 手工步骤 / 命令 | 待验证 | - |
-
-## 偏差回流记录
-
-| 偏差 | 现象 | 回流目标节点 | 状态 |
-| --- | --- | --- | --- |
-| - | - | - | - |
-`;
   doc[`docs/features/${f}/tasks.md`] = `# ${name} — ${f} 实施任务（tasks）
 
 > 上游：\`spec.md\`（需求）、\`design.md\`（设计）
+> 本文件由节点 \`${f}.tasks\` 的多轮会话写入；任务编号形如 T-<PREFIX>-001。
 
 ## 任务列表
 
 | 编号 | 任务 | 关联需求 | 依赖 | DoD |
 | --- | --- | --- | --- | --- |
-| T-${f.toUpperCase().slice(0, 2)}-001 | 待补充 | ${f.toUpperCase().slice(0, 2)}-001 | — | 待补充 |
+
+<!-- 待补充：每个任务可独立提交、独立验证，并标注关联的需求编号 -->
+`;
+  doc[`docs/features/${f}/verification.md`] = `# ${name} — ${f} 验证记录（verification）
+
+> Phase B 产物，由实施者按 \`spec.md\` 的 AC 逐条填写（不是规格文档，不计入文档偏离）。
+> 偏差登记到 \`.ai/workflow.json\` 的 \`deviations\`，\`source\` 写 \`verification.md#AC-xxx\`。
+
+## 验收结果
+
+| AC | 验证方式 | 结果 | 备注 |
+| --- | --- | --- | --- |
+
+<!-- 待补充：AC 编号从 spec.md 抄，不自行新编；结果填 通过 / 失败 / 例外 -->
+
+## 偏差回流记录
+
+| 偏差 | 现象 | 回流目标节点 | 状态 |
+| --- | --- | --- | --- |
 `;
 }
 
