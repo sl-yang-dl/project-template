@@ -1,0 +1,6 @@
+{
+  "ignore": ["ops-console"],
+  "reason": {
+    "ops-console": "项目已结束，不再参与模板同步巡检（2026-12-30）"
+  }
+}

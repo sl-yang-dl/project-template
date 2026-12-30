@@ -91,6 +91,20 @@ function compare(target) {
   return differing.length + missing.length;
 }
 
+/**
+ * 已停止维护的派生项目：不删、不动，只是不再纳入同步巡检。
+ * 配置在同级项目的 .ai/ 之外没有意义，统一写模板根的 .ai/sync-ignore.json：
+ *   { "ignore": ["ops-console"], "reason": { "ops-console": "项目已结束" } }
+ */
+function loadIgnore() {
+  try {
+    const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, '.ai', 'sync-ignore.json'), 'utf8'));
+    return { list: new Set(cfg.ignore || []), reason: cfg.reason || {} };
+  } catch {
+    return { list: new Set(), reason: {} };
+  }
+}
+
 function findDerived(parent) {
   if (!fs.existsSync(parent)) return [];
   return fs
@@ -105,7 +119,15 @@ function main() {
   let targets = args.map((a) => path.resolve(a));
   if (process.argv.includes('--all')) {
     const parent = targets[0] ? targets[0] : path.resolve(ROOT, '..');
-    targets = findDerived(path.resolve(parent));
+    const ignored = loadIgnore();
+    targets = findDerived(path.resolve(parent)).filter((abs) => {
+      const name = path.basename(abs);
+      if (ignored.list.has(name)) {
+        console.log(`已忽略 ${name}（${ignored.reason[name] || '见 .ai/sync-ignore.json'}）`);
+        return false;
+      }
+      return true;
+    });
   }
   if (targets.length === 0) {
     console.log('用法：node scripts/sync-check.js <项目路径> | --all [父目录]');
