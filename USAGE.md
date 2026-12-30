@@ -1,7 +1,7 @@
 # 怎么用这套模板
 
 > 规则权威仍是 [`AGENTS.md`](AGENTS.md)，本文件只回答"具体怎么操作"。
-> 已用 3 个真实项目验证：`daily-practice`（Phase A）、`ops-console`（Phase B）、`pdf-toolkit`（Phase B + 7 次回流）。
+> 已在多个真实项目中验证：从零起草（Phase A）、批准后实施（Phase B）、偏差回流三类路径都跑过。
 
 ## 0. 先分清四个文件，各自管一件事
 
@@ -16,7 +16,7 @@
 
 ## 1. 三种用法，先选路径
 
-- **路径 A：起一个新项目** → 见 §2。适合 `daily-practice` 这种从想法开始的项目。
+- **路径 A：起一个新项目** → 见 §2。适合从想法开始的空白项目。
 - **路径 B：已有代码的项目接入这套流程** → 见 §3。适合代码已存在、想补文档基线的项目。
 - **路径 C：只想让 AI 按这套规矩干活，不建仓** → 把 `AGENTS.md` 给 AI 当系统规则读，跳过门禁脚本。此时流程靠自觉，没有机械约束。
 
@@ -28,7 +28,7 @@
 cd project-template
 node scripts/init-project.js --name "Daily Practice" \
   --features practice-core,monetization,offline-pwa,seo-landing \
-  --dir ../daily-practice --source-dirs src
+  --dir ../my-project --source-dirs src
 ```
 
 它会：复制门禁脚本 / `AGENTS.md` / `.github/`、按 `--features` 生成 `workflow.json` 的 nodes 与同名会话文件、生成 docs 骨架（含每功能三件套，只给章节结构、不预置需求/AC/任务编号——内容由各节点会话写）、生成 `draft` 基线、写 `package.json` 与 `README.md`；**不复制示例业务文档**。生成完直接 `cd` 过去跑 `npm run ai:status` 即可。
@@ -223,8 +223,8 @@ Phase B 发现"代码和文档对不上"，**不允许直接改代码打补丁**
 
 ## 7. 三个实例踩过的坑
 
-1. **在 Phase A 就动了回流**：`daily-practice` 在基线还是 `draft` 时，`documentation-audit` 出了 3 个 Blocker，于是 9 个会话被置 `reopened`。这走通了，但模板的 `closedLoop` 只写了"Phase B 的 Verification 触发"，等于实战路径没有规则背书（详见 `IMPROVEMENTS.md` P1-1）。
+1. **在 Phase A 就动了回流**：某派生项目在基线还是 `draft` 时，`documentation-audit` 出了 3 个 Blocker，于是 9 个会话被置 `reopened`。这走通了，但模板的 `closedLoop` 只写了"Phase B 的 Verification 触发"，等于实战路径没有规则背书（详见 `IMPROVEMENTS.md` P1-1）。
 2. **偏差影响面靠人推**：3 条偏差最后重开了 9 个节点，全靠人手工判断谁受影响。
 3. **改了 spec 忘了改 design/tasks**：门禁只拦"偏离批准版本"，拦不住"文档之间已经不自洽"——后者只能靠 `documentation-audit` 和人。
 4. **给新功能加了文档，忘了加节点**：`docs/features/` 下新增目录，`check-doc-baseline.js` 会要求三件套齐全，但不会要求你在 `workflow.json` 里有对应节点、在 `sessions/` 里有会话文件。
-5. **实例与模板会漂移**：`pdf-toolkit` 的 `AGENTS.md` 比模板缺两行（`excludeFromDrift` 说明），三个实例的脚本目前一致，但靠手工 `cp` 同步。
+5. **派生项目与模板会漂移**：某派生项目的 `AGENTS.md` 曾比模板缺两行（`excludeFromDrift` 说明）。脚本一致只是当时一致，靠手工 `cp` 同步迟早漂移——用 `npm run ai:sync` 巡检。

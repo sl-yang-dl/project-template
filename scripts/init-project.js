@@ -6,7 +6,7 @@
  *
  * 用法（在模板仓库里执行）：
  *   node scripts/init-project.js --name "Daily Practice" --features practice-core,monetization
- *   node scripts/init-project.js --name "Ops Console" --features ops-credentials,project-registry --dir ../ops-console --source-dirs src,public
+ *   node scripts/init-project.js --name "My App" --features core,settings --dir ../my-app --source-dirs src,public
  *
  * 做什么：
  * - 复制门禁脚本、AGENTS.md、.github/agents、.github/skills、CI

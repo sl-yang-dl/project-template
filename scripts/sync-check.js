@@ -5,7 +5,7 @@
  * 模板漂移检查：对比本项目（模板）与某个衍生项目的共享文件。
  *
  * 用法：
- *   node scripts/sync-check.js ../ops-console
+ *   node scripts/sync-check.js ../my-project
  *   node scripts/sync-check.js --all ../..        # 扫描父目录下所有带 .ai/workflow.json 的项目
  *
  * 检查范围：scripts/、AGENTS.md、.github/skills/、.github/agents/、.github/workflows/ai-docs-gate.yml
@@ -93,8 +93,9 @@ function compare(target) {
 
 /**
  * 已停止维护的派生项目：不删、不动，只是不再纳入同步巡检。
- * 配置在同级项目的 .ai/ 之外没有意义，统一写模板根的 .ai/sync-ignore.json：
- *   { "ignore": ["ops-console"], "reason": { "ops-console": "项目已结束" } }
+ * 可选配置在 .ai/sync-ignore.json（模板仓库默认没有这个文件）：
+ *   { "ignore": ["旧项目名"], "reason": { "旧项目名": "项目已结束" } }
+ * 模板仓库本身不存这个文件：是否巡检某个项目，由使用者在本地决定。
  */
 function loadIgnore() {
   try {

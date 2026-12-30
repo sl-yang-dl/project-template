@@ -1,6 +1,6 @@
 # project-template 评审与改进记录
 
-> 评审依据：通读规则、编排、门禁脚本与 CI，实跑 3 个实例（`daily-practice` / `ops-console` / `pdf-toolkit`）。原始评审见文末附录，本文件顶部是当前状态。
+> 评审依据：通读规则、编排、门禁脚本与 CI，实跑 3 个派生项目。原始评审见文末附录，本文件顶部是当前状态。
 
 ## 本轮已落地（v0.2.0，2026-12-29）
 
@@ -21,19 +21,19 @@
 | — | 脚手架不再造内容：`init` 只生成章节与表头，不预置 `<PREFIX>-001` / `AC-xxx` / `T-xxx` 假编号；`check-traceability` 把「还没编号」单列为 Phase A 起草中，不计断链 | `scripts/init-project.js`、`scripts/check-traceability.js` |
 | P2-7 | **人只出现三次**：`confirmationMode: batch` + `scripts/approve.js`（`npm run ai:approve`）——Phase A 连续跑完一次批准，脚本拒绝「节点未跑到 awaiting-approval / 残留 openQuestions / 门禁 Blocker / 仍有占位」，批准即写 approvedBy/At/Commit/orchestrationHash 并批量 finalized | `scripts/approve.js`、`.ai/workflow.json`、`AGENTS.md`、`USAGE.md`、`scripts/init-project.js` |
 | — | 模板自身 CI 自相矛盾：主干用严格版，而模板基线刻意 draft，`push main` 必红 | `.github/workflows/ai-docs-gate.yml`（识别 `template: true` 放行 draft） |
-| — | `ops-console` **没有 CI 文件**，门禁从未在 CI 跑过（只靠本地自觉） | 已补 `.github/workflows/ai-docs-gate.yml` |
+| — | 有派生项目**没有 CI 文件**，门禁从未在 CI 跑过（只靠本地自觉） | 已补 `.github/workflows/ai-docs-gate.yml` |
 | — | 门禁脚本零测试：正则与状态判定改坏会静默失效 | `tests/gate.test.js`（13 条，`npm run ai:test`）+ CI 步骤 |
 | — | `sync-check` 不覆盖 CI 与 tests，一处修完其余项目继续跑旧版 | `scripts/sync-check.js` 的 `SHARED_PATHS` |
 | — | 模板无 `.gitignore`；`init` 不生成；`FRAMEWORK.md` 无弃更声明 | `.gitignore`、`scripts/init-project.js`、`FRAMEWORK.md` |
 | P2-4 | Phase B 验证留档：`docs/features/<f>/verification.md`（AC 逐条 → 验证方式 → 结果），`deviations.source` 指向 `verification.md#AC-xxx`；`init` 生成骨架，`ai:trace --report` 生成断链清单 | `AGENTS.md`、`workflow.json`、`init-project.js`、`check-traceability.js` |
 
-三个实例（`daily-practice` / `ops-console` / `pdf-toolkit`）已同步脚本、`AGENTS.md`、npm 脚本与基线字段，重跑门禁：两个已批准项目仍 Pass，`daily-practice` 仍是"draft + 严格模式 Blocker"（符合预期）。
+三个派生项目已同步脚本、`AGENTS.md`、npm 脚本与基线字段，重跑门禁：两个已批准仍 Pass，一个仍"draft + 严格模式 Blocker"（符合预期）。
 
 ## 仍未做（需要你拍板或后续排期）
 
 - **`ai:trace --strict` 是否进 CI 必过**：现在 PR 里只告警。要设必过，得先补掉两个实例的 39 处设计落点（清单已生成在各自的 `docs/reviews/traceability.md`）。
 - **补落点的执行方式**：`design.md` 属基线锁定文件，改动必须重新批准（人来做）。建议按清单在 design 的「与需求/业务规则的对应」小节逐条加 `需求编号 → 章节`。
-- **verification 骨架的填充**：三个实例各功能已生成骨架（AC 清单取自 spec 当前版本），结果与验证方式待 Phase B 填；`pdf-toolkit` 的 7 条已 resolved 偏差还没有对应到具体 AC。
+- **verification 骨架的填充**：三个派生项目各功能已生成骨架（AC 清单取自 spec 当前版本），结果与验证方式待 Phase B 填；某项目的已 resolved 偏差还没有逐条对应到具体 AC。
 
 旧评审正文保留在下面，作为依据与历史记录。
 
@@ -41,7 +41,7 @@
 
 ## 附录：2026-12-29 首轮评审（原始记录）
 
-评审依据：通读 `AGENTS.md`、`README.md`、`FRAMEWORK.md`、`.ai/workflow.json`、`.ai/project-baseline.json`、两个门禁脚本、CI 配置、5 个 Skill；实跑 3 个实例（`daily-practice` / `ops-console` / `pdf-toolkit`）的门禁并核对会话、偏差、基线状态。
+评审依据：通读 `AGENTS.md`、`README.md`、`FRAMEWORK.md`、`.ai/workflow.json`、`.ai/project-baseline.json`、两个门禁脚本、CI 配置、5 个 Skill；实跑 3 个派生项目的门禁并核对会话、偏差、基线状态。
 
 ## 一句话结论
 
@@ -49,10 +49,10 @@
 
 ## 已经站得住的部分（不用动）
 
-- `check-workflow.js` 的"依赖只卡定稿、起草与排队可并行"（2beb2c0 / b29f40d）符合真实节奏：`daily-practice` 17 个节点就是一批起草、再逐份确认。
+- `check-workflow.js` 的"依赖只卡定稿、起草与排队可并行"（2beb2c0 / b29f40d）符合真实节奏：某派生项目 17 个节点就是一批起草、再逐份确认。
 - `tasks.md` 不计入偏离（8eda85b）是对的：任务状态本来就该随 Phase B 变。
 - `checkInputsAreDependencies` 这一条很聪明：inputs 引用 `docs/` 就必须在依赖链路上，堵住了"设计声称读了规范、但规范还没定稿"的缝。
-- 偏差回流闭环真跑通了：`pdf-toolkit` 7 条、`ops-console` 2 条，全部 `resolved`，没有一条靠改代码打补丁绕过。
+- 偏差回流闭环真跑通了：两个项目共 9 条偏差全部 `resolved`，没有一条靠改代码打补丁绕过。
 
 ---
 
@@ -78,14 +78,14 @@
 ### P0-2 `implementing` / `completed` 状态不校验 `approvedCommit`，偏离检查整段静默跳过
 
 - **证据**：`scripts/check-doc-baseline.js:119` 只对 `status === 'approved'` 检查 `approvedCommit`；`:124` 又把偏离校验放在 `if (baseline.approvedCommit && …)` 里面。
-- **影响**：项目一旦推进到 `implementing`（`ops-console` 就是这个状态），若 `approvedCommit` 为空或指向一个已被 rebase 掉的提交，`git diff` 返回 `null`，只报 `Warning`——**此后改 spec / design 再也不会被门禁发现**。这是整套机制里最危险的一个洞：它静默失效。
+- **影响**：项目一旦推进到 `implementing`（有的项目就是这个状态），若 `approvedCommit` 为空或指向一个已被 rebase 掉的提交，`git diff` 返回 `null`，只报 `Warning`——**此后改 spec / design 再也不会被门禁发现**。这是整套机制里最危险的一个洞：它静默失效。
 - **改法**：`APPROVED_STATUSES` 全部要求 `approvedCommit` 非空；`git diff` 返回 `null` 时升级为 `Blocker`（提示先修正 `approvedCommit`）。
 - **工作量**：S（改 10 行内）。
 
 ### P0-3 源码目录硬编码 `src/`，"批准前不写代码"对非 `src` 布局的项目形同虚设
 
 - **证据**：`check-doc-baseline.js:154` → `findSourceFiles(path.join(ROOT, 'src'))`；`SOURCE_EXT` 只认 `ts/tsx/js/jsx/mjs/cjs/py/go/java/kt/rs/cs/php/rb`。
-- **影响**：`pdf-toolkit` 是 Next.js（代码在 `src/` 侥幸逃过），`team-pulse` 在 `server/`+`shared/`，`daily-practice` 是 PWA 会有 `index.html`+`sw.js`，`ops-console` 在 `src/`。换一个布局，这条铁律就查不到东西。
+- **影响**：真实项目的代码可能在 `src/`、`server/`+`shared/`，也可能是 PWA（`index.html` + `sw.js`），甚至放在 `public/`。硬编码 `src/` 时，换一个布局这条铁律就查不到东西。
 - **改法**：`.ai/project-baseline.json` 增加 `sourceDirs: ["src"]`（默认），脚本遍历该数组；`SOURCE_EXT` 补 `vue/svelte/html`。
 - **工作量**：S。
 
@@ -95,16 +95,16 @@
 
 ### P1-1 Phase A 的 Blocker 也会触发"回流"，但规则只写了 Phase B
 
-- **证据**：`.ai/workflow.json` 的 `closedLoop.trigger` 明确是"Phase B 的 Verification 发现偏差"；而 `daily-practice` 实际发生的是——基线仍为 `draft`，`documentation-audit` 判出 3 个 Blocker（BR-004 缺 goalType 分支、免费额度口径未定义等），于是 9 个会话被置 `reopened`（`round: 2`），3 条偏差 `status: open`。
+- **证据**：`.ai/workflow.json` 的 `closedLoop.trigger` 明确是"Phase B 的 Verification 发现偏差"；而某派生项目实际发生的是——基线仍为 `draft`，`documentation-audit` 判出 3 个 Blocker（BR-004 缺 goalType 分支、免费额度口径未定义等），于是 9 个会话被置 `reopened`（`round: 2`），3 条偏差 `status: open`。
 - **影响**：这是**更常见**的触发点（文档阶段就能发现问题，比 Phase B 便宜），但流程没有为它定义语义：此时基线没批准，谈不上"重新审批"；`reopened` 的会话按规则要求"回流后重新批准基线"，实际无基线可批。规则和实践已经分叉。
 - **改法**（二选一，建议 A）：
   - A：在 `closedLoop` 增加一条 `phaseA` 触发："`documentation-audit` 判 Blocker 时，受影响节点置 `reopened` 修订，修订后重跑 audit；基线保持 `draft`，不涉及重批"。AGENTS.md §4 同步一句话。
-  - B：Phase A 内不要用 `reopened`，改用 `in-session` 继续修订，`reopened` 只留给 Phase B。这需要改 `daily-practice` 的 9 个会话。
+  - B：Phase A 内不要用 `reopened`，改用 `in-session` 继续修订，`reopened` 只留给 Phase B。这需要把那 9 个会话改写一遍。
 - **工作量**：A 是 S（改规则 + 文档）；B 是 M（还要清理实例状态）。
 
 ### P1-2 偏差的"影响面"靠人推，3 条偏差变成 9 个节点重开
 
-- **证据**：`daily-practice` 的 `workflow.json` 里 3 条 `DEV-*`，`targetNode` 只有 `domain`、`practice-core.design`、`monetization.design`；实际重开的是 9 个会话（含 `system-architecture` 和全部 spec/tasks）。`deviations` 结构里没有"受影响节点"字段，脚本只能校验 `targetNode` 那一个。
+- **证据**：某派生项目的 `workflow.json` 里 3 条 `DEV-*`，`targetNode` 只有 `domain`、`practice-core.design`、`monetization.design`；实际重开的是 9 个会话（含 `system-architecture` 和全部 spec/tasks）。`deviations` 结构里没有"受影响节点"字段，脚本只能校验 `targetNode` 那一个。
 - **影响**：全链重开是最容易漏的一步——漏了脚本也报不出来，直到下游交付时才发现拿的是旧结论。
 - **改法**：偏差对象加 `affectedNodes: []`；`checkDeviations` 遍历校验这些节点确实 `reopened` 或已重新 `finalized`。
 - **工作量**：S（脚本 + 文档）。
@@ -118,9 +118,9 @@
 
 ### P1-4 实例与模板会缓慢漂移，且没有同步机制
 
-- **证据**：`pdf-toolkit/AGENTS.md` 比模板少两行（`excludeFromDrift` 那段说明）；三个实例的 `scripts/*.js` 目前与模板逐字一致，但靠手工 `cp` 维持——模板这两周就改了 3 次门禁。
+- **证据**：某派生项目的 `AGENTS.md` 曾比模板少两行（`excludeFromDrift` 那段说明）；各派生项目的 `scripts/*.js` 当时与模板逐字一致，但靠手工 `cp` 维持——模板两周内就改了 3 次门禁。
 - **影响**：模板修的 bug 不会自动到实例；实例跑的是旧门禁，你以为在拦，其实没拦。
-- **改法**：给模板打 `templateVersion`，脚本启动时打印；加 `npm run ai:sync-check -- ../ops-console` 对比 `scripts/`、`AGENTS.md`、`.github/skills/` 的 hash。做不到自动同步，至少让漂移可见。
+- **改法**：给模板打 `templateVersion`，脚本启动时打印；加 `npm run ai:sync -- ../某项目` 对比 `scripts/`、`AGENTS.md`、`.github/skills/` 的 hash。做不到自动同步，至少让漂移可见。
 - **工作量**：M（若要真同步可上 git subtree，L）。
 
 ---
@@ -158,7 +158,7 @@
 ### P2-5 缺少一个"现在到哪了"的视图
 
 - **证据**：日常要判断进度，得分别跑两个脚本、读两段输出、再翻 `sessions/`。
-- **影响**：`daily-practice` 现在 8 个 await 批准 + 9 个 reopened，一眼看不出"下一步该谁动"。
+- **影响**：某派生项目一度 8 个 await 批准 + 9 个 reopened，一眼看不出"下一步该谁动"。
 - **改法**：`npm run ai:status`，输出单表：节点 / 状态 / 轮次 / 待澄清数 / 阻塞原因 / 下一步动作。
 - **工作量**：S。
 
@@ -173,6 +173,6 @@
 ## 建议的动手顺序
 
 1. **先修 P0-1 / P0-2 / P0-3**（半天内，都是十几行改动）——把门禁的洞堵上，否则后面加多少检查都是装饰。
-2. **再定 P1-1**（半天，主要是你拍板选 A 还是 B）——这是唯一"规则与实战已经分叉"的地方，越晚定，`daily-practice` 的状态越难解释。
+2. **再定 P1-1**（半天，主要是你拍板选 A 还是 B）——这是唯一"规则与实战已经分叉"的地方，越晚定，存量项目的会话状态越难解释。
 3. **然后做 P2-3 脚手架 + P2-5 status**（一天）——直接改善"怎么用"，起项目从两小时降到十分钟。
 4. **最后做 P2-1 追踪链检查**（一天到两天）——这是把"文档驱动"从纪律变成机制的关键一步，但它要等前面稳定了再做，否则会被 P0 的洞反复干扰。
