@@ -166,10 +166,11 @@ function main() {
   }
 
   // 汇总
-  console.log('追踪链检查 / Traceability Check');
-  console.log('─'.repeat(64));
+  const out = [];
+  out.push('追踪链检查 / Traceability Check');
+  out.push('─'.repeat(64));
   if (results.length === 0) {
-    console.log(`[Pass   ] ${checked} 个功能的 BR → 需求 → 设计 → 任务 → AC 编号闭合，未发现断链`);
+    out.push(`[Pass   ] ${checked} 个功能的 BR → 需求 → 设计 → 任务 → AC 编号闭合，未发现断链`);
   } else {
     const groups = new Map();
     for (const r of results) {
@@ -179,19 +180,42 @@ function main() {
     }
     for (const [feature, list] of groups) {
       const shown = list.slice(0, 5);
-      for (const r of shown) console.log(`[${r.level.padEnd(7)}] ${r.message}`);
-      if (list.length > shown.length) console.log(`[${'…'.padEnd(7)}] ${feature} 另有 ${list.length - shown.length} 处同类断链`);
+      for (const r of shown) out.push(`[${r.level.padEnd(7)}] ${r.message}`);
+      if (list.length > shown.length) out.push(`[${'…'.padEnd(7)}] ${feature} 另有 ${list.length - shown.length} 处同类断链`);
     }
   }
-  console.log('─'.repeat(64));
+  out.push('─'.repeat(64));
   const blockers = results.length;
   if (!blockers) {
-    console.log(`结论：Pass（检查了 ${checked} 个功能）`);
+    out.push(`结论：Pass（检查了 ${checked} 个功能）`);
   } else if (STRICT) {
-    console.log(`结论：${blockers} 处断链（--strict 视为失败）`);
+    out.push(`结论：${blockers} 处断链（--strict 视为失败）`);
     process.exitCode = 1;
   } else {
-    console.log(`结论：${blockers} 处断链 —— 仅告警，交 documentation-audit / 人工判定是否阻断`);
+    out.push(`结论：${blockers} 处断链 —— 仅告警，交 documentation-audit / 人工判定是否阻断`);
+  }
+  for (const line of out) console.log(line);
+
+  // --report <path>：把同样的结果写成 markdown 清单，便于逐条销账
+  const reportArg = process.argv.indexOf('--report');
+  if (reportArg > -1 && process.argv[reportArg + 1]) {
+    const rel = process.argv[reportArg + 1];
+    const abs = path.isAbsolute(rel) ? rel : path.join(ROOT, rel);
+    const now = new Date();
+    const md = [
+      `# 追踪链断链清单（${now.toISOString().slice(0, 10)}）`,
+      '',
+      `> 由 \`node scripts/check-traceability.js --report\` 生成。检查项：需求是否有设计落点与任务覆盖、AC 是否存在、BR 引用是否闭合。`,
+      '> 这是编号闭合检查，不判断设计内容质量；补写后重跑即可消项。',
+      '',
+      `检查功能数：${checked}　断链：${results.length}`,
+      '',
+      ...results.map((r) => `- [ ] ${r.message}`),
+      '',
+    ].join('\n');
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, md);
+    console.log(`清单已写入 ${path.relative(ROOT, abs) || abs}`);
   }
 }
 

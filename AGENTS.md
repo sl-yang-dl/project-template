@@ -39,6 +39,8 @@
 
 Implementation Planning → Implementation（Developer Agent，按 Tasks 生成代码与测试）→ Verification（FR/AC 覆盖、架构一致性、测试结果、无关修改）→ Convergence（处理未完成项与偏差）→ Completion（更新 Tasks、文档与交付报告）。
 
+**Verification 必须留档**：每个功能在 `docs/features/<feature>/verification.md` 记录验证结果，格式为逐条 AC 一行——`AC 编号 | 验证方式（测试名 / 手工步骤 / 命令）| 结果（通过 / 失败 / 例外）| 备注`。Phase B 发现的偏差登记到 `.ai/workflow.json` 的 `deviations`，`source` 写 `verification.md#AC-xxx`，把"哪个验收项没过"和"回流到哪份文档"连起来。`verification.md` 是执行记录，不列入必需文档、不计入文档偏离。
+
 ### 审批状态机
 
 ```text

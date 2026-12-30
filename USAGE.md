@@ -170,6 +170,12 @@ CI 分两个 job：PR 用宽松版（未批准不阻断，其余照常），**�
 
 Phase B 发现"代码和文档对不上"，**不允许直接改代码打补丁**，按这张表找回流目标：
 
+### 先留验证档，再谈偏差
+
+每个功能在 `docs/features/<f>/verification.md` 逐条记 AC：`AC | 验证方式（测试名/命令/手工步骤） | 结果 | 备注`。偏差的 `source` 写 `verification.md#AC-xxx`，就能从"哪个验收项没过"直接跳到"该改哪份文档"。这个文件是执行记录，**不列入必需文档、不计入文档偏离**，可以随时更新。
+
+新项目的 `npm run init` 会为每个功能生成这份骨架；已有项目可跑 `node scripts/check-traceability.js --report docs/reviews/traceability.md` 生成待补清单。
+
 | 偏差类型 | 回流到 | 下游要重新确认的 |
 | --- | --- | --- |
 | 需求不清 / 验收标准不对 / 需求变了 | `<feature>.spec` | design、tasks |
@@ -180,7 +186,7 @@ Phase B 发现"代码和文档对不上"，**不允许直接改代码打补丁**
 
 操作四步：
 
-1. `.ai/workflow.json` 的 `deviations` 加一条：`{ id, description, targetNode, status: "open", source }`。
+1. `.ai/workflow.json` 的 `deviations` 加一条：`{ id, description, targetNode, affectedNodes, status: "open", source: "verification.md#AC-xxx" }`。
 2. 目标节点会话置 `reopened`，`round` +1，修订文档。
 3. 修订完走回 `awaiting-approval → finalized`，偏差改 `status: "resolved"`。
 4. 若改动了已批准文档，更新基线 `approvedCommit` 重新审批。

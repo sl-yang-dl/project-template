@@ -18,14 +18,15 @@
 | P2-3 | `npm run init`：一条命令生成 nodes / 会话 / 文档骨架 / draft 基线，不复制示例 | `scripts/init-project.js` |
 | P2-5 | `npm run ai:status`：节点状态表 + 谁该动 + 下一步 | `scripts/status.js` |
 | P2-6 | 占位检测收窄：`TODO` 只在标记行才算；支持 `<!-- gate:ignore-placeholder -->` 豁免 | `check-doc-baseline.js` |
+| P2-4 | Phase B 验证留档：`docs/features/<f>/verification.md`（AC 逐条 → 验证方式 → 结果），`deviations.source` 指向 `verification.md#AC-xxx`；`init` 生成骨架，`ai:trace --report` 生成断链清单 | `AGENTS.md`、`workflow.json`、`init-project.js`、`check-traceability.js` |
 
 三个实例（`daily-practice` / `ops-console` / `pdf-toolkit`）已同步脚本、`AGENTS.md`、npm 脚本与基线字段，重跑门禁：两个已批准项目仍 Pass，`daily-practice` 仍是"draft + 严格模式 Blocker"（符合预期）。
 
 ## 仍未做（需要你拍板或后续排期）
 
-- **P2-4 Phase B Verification 产物**：`docs/features/<f>/verification.md` 模板与 deviations 来源挂钩，仍是空的。
-- **追踪链降噪的第二轮**：`pdf-toolkit` 有 20+ 条真实断链（design 未按需求编号标注落点），需要一次文档补齐；`ops-console` 8 条。脚本只告警，是否纳入 `--strict` 由你定。
-- **`ai:trace` 是否进 CI 强制**：现在是 PR 里的告警步骤，不进 required check。
+- **`ai:trace --strict` 是否进 CI 必过**：现在 PR 里只告警。要设必过，得先补掉两个实例的 39 处设计落点（清单已生成在各自的 `docs/reviews/traceability.md`）。
+- **补落点的执行方式**：`design.md` 属基线锁定文件，改动必须重新批准（人来做）。建议按清单在 design 的「与需求/业务规则的对应」小节逐条加 `需求编号 → 章节`。
+- **verification 骨架的填充**：三个实例各功能已生成骨架（AC 清单取自 spec 当前版本），结果与验证方式待 Phase B 填；`pdf-toolkit` 的 7 条已 resolved 偏差还没有对应到具体 AC。
 
 旧评审正文保留在下面，作为依据与历史记录。
 

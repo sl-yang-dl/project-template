@@ -413,6 +413,7 @@
     ],
     "rules": [
       "每个偏差在 .ai/workflow.json 的 deviations 中登记：id、描述、targetNode、affectedNodes(受影响节点列表)、status(open/resolved)、来源(Verification 报告或人工)",
+      "偏差来源写成 docs/features/<feature>/verification.md#AC-xxx，指向具体未通过的验收项，而不是一句自由文本",
       "affectedNodes 必须列出所有受影响的节点；少列一个，下游就会拿着旧结论交付（check-workflow.js 会校验它们是否都已重开/重新定稿）",
       "对应节点会话状态置为 reopened，记录新一轮澄清与草稿，修订后重新走确认点",
       "目标节点重开时，其传递依赖的下游节点会话须重新确认，不得仍停留在 finalized（check-workflow.js 会报 Blocker）",

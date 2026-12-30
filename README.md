@@ -50,7 +50,7 @@
 ```text
 想法 → [Phase A] 发现 → 领域/架构/规范 → 逐功能 spec → design → tasks → 文档审查
      → 人工批准基线（status: approved）  ← 门禁在这里
-     → [Phase B] 按 tasks 实施 → 代码 + 测试 → 验证 FR/AC → 偏差回流文档 → 交付
+     → [Phase B] 按 tasks 实施 → 代码 + 测试 → 验证 FR/AC（逐条留档 verification.md）→ 偏差回流文档 → 交付
 ```
 
 审批状态机：`draft → reviewing → approved → implementing → completed`，状态由**人工**修改。节点级细节（依赖、交接、确认点、偏差回流路线、会话状态语义）只在 `AGENTS.md` 与 `.ai/workflow.json` 维护。

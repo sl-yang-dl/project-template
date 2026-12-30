@@ -256,6 +256,23 @@ for (const f of features) {
 
 <!-- 待补充 -->
 `;
+  doc[`docs/features/${f}/verification.md`] = `# ${name} — ${f} 验证记录（verification）
+
+> Phase B 产物：逐条 AC 记录验证方式与结果。发现的偏差登记到 \`.ai/workflow.json\` 的 \`deviations\`，
+> \`source\` 写 \`verification.md#AC-xxx\`，把"哪个验收项没过"与"回流到哪份文档"连起来。
+
+## 验收结果
+
+| AC | 验证方式 | 结果 | 备注 |
+| --- | --- | --- | --- |
+| AC-${f.toUpperCase().slice(0, 2)}-001 | 待补充：测试名 / 手工步骤 / 命令 | 待验证 | - |
+
+## 偏差回流记录
+
+| 偏差 | 现象 | 回流目标节点 | 状态 |
+| --- | --- | --- | --- |
+| - | - | - | - |
+`;
   doc[`docs/features/${f}/tasks.md`] = `# ${name} — ${f} 实施任务（tasks）
 
 > 上游：\`spec.md\`（需求）、\`design.md\`（设计）
