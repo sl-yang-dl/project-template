@@ -89,7 +89,21 @@ overview → domain → system-architecture → coding-standards → testing-sta
 - **每份文档**：`status` 变成 `awaiting-approval` 时看一眼，认可就填 `confirmedBy` / `confirmedAt` / `finalizedCommit`，置 `finalized`。
 - **整个 Phase A**：`documentation-audit` 出结论后批准基线（见 Step 5）。
 
-### Step 5 审查并批准基线（门禁的分界线）
+### Step 5 批准基线（门禁的分界线）
+
+两种确认模式，先看 `workflow.json` 的 `confirmationMode`：
+
+**`batch`（`init` 生成的新项目默认）——人只出现一次**
+
+```bash
+npm run ai:status                 # 确认全部节点都已跑到 awaiting-approval
+npm run ai:approve -- --dry-run   # 先看它要做什么
+npm run ai:approve -- --as "你的名字"
+```
+
+`ai:approve` 会拒绝四种情况：还有节点在 `not-started` / `in-session`、有未解决 `openQuestions`、门禁有 Blocker、文档仍是占位；通过则一次把全部节点置 `finalized` 并写好 `approvedAt / approvedBy / approvedCommit / orchestrationHash`。`--force` 可以强批（不建议）。
+
+**`per-node`（模板示例与存量项目）——逐份确认**
 
 ```bash
 # 审查节点产出 documentation-review.md，结论 Pass / Warning / Blocker
@@ -146,6 +160,8 @@ npm run ai:check:ci          # = docs 宽松 + workflow
 npm run ai:trace             # 追踪链 BR → 需求 → 设计 → 任务 → AC（仅告警）
 npm run ai:trace:strict      # 同上，断链即失败
 npm run ai:status            # 进度表：谁该动、下一步
+npm run ai:approve           # 一次批准整条 Phase A（batch 模式）：定稿全部节点 + 写基线
+npm run ai:sync -- --all ..  # 派生项目与模板的脚本/AGENTS 是否漂移
 npm run ai:workflow:hash     # 输出编排 hash，批准基线时填进 orchestrationHash
 npm run ai:sync ../某项目    # 对比该项目与模板的脚本/规则是否漂移
 ```

@@ -96,6 +96,23 @@ Skills 应跨项目复用，不含项目专属业务规则；优先复用 Spec K
 
 - `.ai/workflow.json` 是编排清单：`nodes`（文档 / Agent / Skills / 依赖 / 交接 / 完成标准）、`onDemandNodes`（ADR、文档审查）、`confirmationPoints`、`closedLoop`、`deviations`。
 - 确认点由人介入：审核文档与会话状态 → 把 `.ai/project-baseline.json` 置为 `approved`。
+
+### 人只需在三个点出现
+
+理想的协作形态是「人给想法，其余交给 Agent，人在关键判断点落一票」。`workflow.confirmationMode` 决定 Phase A 内部怎么确认：
+
+| 模式 | Phase A 过程 | 人出现次数 |
+| --- | --- | --- |
+| `per-node` | 每份文档跑完都停下，人逐个审阅定稿 | 文档数 + 1 |
+| `batch` | 节点连续跑，全部到 `awaiting-approval` 后汇总一次 | **1** |
+
+`batch` 模式下的三个确认点，其余全部自动流转：
+
+1. **立项范围**——把想法说清（Who / 要解决什么 / 明确不做什么），可在一轮对话里完成，落进 `overview.md`。
+2. **`npm run ai:approve`**——一次批准整条 Phase A。脚本会拒绝：还有节点没跑到 `awaiting-approval`、有未解决 `openQuestions`、门禁有 Blocker、文档仍有占位。批准即记录 `approvedBy / approvedAt / approvedCommit / orchestrationHash`，并把全部节点置 `finalized`。
+3. **上线验收**——Phase B 由 Developer Agent 按 `tasks.md` 连续实施、自跑门禁与测试，偏差自动登记并回流；人只看交付成果与 `verification.md` 的最终结论。
+
+不支持「Agent 自己批准」：`finalized` 必须有 `confirmedBy / confirmedAt / finalizedCommit`，`approve.js` 用的是人给的 `--as` 或 git 用户名，脚本不会自己发明一个批准人。
 - **Phase A 内的返工**：`documentation-audit` 判 Blocker 时，按审查报告把问题文档的会话置 `reopened` 修订，修订后重跑审查。此时基线仍是 `draft` / `reviewing`，不涉及"重新审批"（详见 `.ai/workflow.json` 的 `closedLoop.phaseATrigger`）。Phase A 的返工不登记到 `deviations`——`deviations` 只记 Phase B 中"实现与已批准文档不符"。
 - **闭环**：Phase B Verification 发现偏差时不直接改代码打补丁，而是在 `deviations` 登记并回流到 `closedLoop.routes` 指定的文档节点，会话置 `reopened` 修订；下游节点重新确认；文档偏离批准版本则重新审批基线；偏差 `resolved` 且会话 `finalized` 后才允许 `/speckit-converge` 重新实施。
 - `check-workflow.js` 对跳过依赖、节点/会话不一致、偏差未回流、上游重开而下游仍 `finalized` 报 Blocker。

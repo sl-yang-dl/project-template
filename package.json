@@ -14,9 +14,10 @@
     "ai:trace:strict": "node scripts/check-traceability.js --strict",
     "ai:workflow:hash": "node scripts/check-doc-baseline.js --print-orchestration-hash",
     "ai:sync": "node scripts/sync-check.js",
-    "init": "node scripts/init-project.js"
+    "init": "node scripts/init-project.js",
+    "ai:approve": "node scripts/approve.js"
   },
   "license": "MIT",
-  "templateVersion": "0.2.2",
+  "templateVersion": "0.2.3",
   "template": true
 }

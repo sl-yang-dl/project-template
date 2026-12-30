@@ -19,6 +19,7 @@
 | P2-5 | `npm run ai:status`：节点状态表 + 谁该动 + 下一步 | `scripts/status.js` |
 | P2-6 | 占位检测收窄：`TODO` 只在标记行才算；支持 `<!-- gate:ignore-placeholder -->` 豁免 | `check-doc-baseline.js` |
 | — | 脚手架不再造内容：`init` 只生成章节与表头，不预置 `<PREFIX>-001` / `AC-xxx` / `T-xxx` 假编号；`check-traceability` 把「还没编号」单列为 Phase A 起草中，不计断链 | `scripts/init-project.js`、`scripts/check-traceability.js` |
+| P2-7 | **人只出现三次**：`confirmationMode: batch` + `scripts/approve.js`（`npm run ai:approve`）——Phase A 连续跑完一次批准，脚本拒绝「节点未跑到 awaiting-approval / 残留 openQuestions / 门禁 Blocker / 仍有占位」，批准即写 approvedBy/At/Commit/orchestrationHash 并批量 finalized | `scripts/approve.js`、`.ai/workflow.json`、`AGENTS.md`、`USAGE.md`、`scripts/init-project.js` |
 | P2-4 | Phase B 验证留档：`docs/features/<f>/verification.md`（AC 逐条 → 验证方式 → 结果），`deviations.source` 指向 `verification.md#AC-xxx`；`init` 生成骨架，`ai:trace --report` 生成断链清单 | `AGENTS.md`、`workflow.json`、`init-project.js`、`check-traceability.js` |
 
 三个实例（`daily-practice` / `ops-console` / `pdf-toolkit`）已同步脚本、`AGENTS.md`、npm 脚本与基线字段，重跑门禁：两个已批准项目仍 Pass，`daily-practice` 仍是"draft + 严格模式 Blocker"（符合预期）。

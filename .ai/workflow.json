@@ -357,6 +357,13 @@
   ],
   "confirmationPoints": [
     {
+      "id": "approve-baseline-batch",
+      "when": "confirmationMode = \"batch\" 时",
+      "actor": "human",
+      "action": "Phase A 所有节点连续跑到 awaiting-approval 后，人只看一次汇总并执行 npm run ai:approve（一次置全部节点 finalized 并批准基线），不再逐份确认",
+      "gate": "node scripts/approve.js"
+    },
+    {
       "id": "approve-baseline",
       "after": "documentation-audit",
       "actor": "human",
@@ -422,5 +429,6 @@
       "check-workflow.js 对未回流或已 resolved 但会话未 finalized 的偏差报 Blocker"
     ]
   },
-  "deviations": []
+  "deviations": [],
+  "confirmationMode": "per-node"
 }

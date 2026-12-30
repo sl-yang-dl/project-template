@@ -402,6 +402,8 @@ for (const f of features) {
 
 const workflow = {
   ...templateWf,
+  // 新项目默认 batch：Phase A 连续跑完、一次 ai:approve 批准，不再逐份确认
+  confirmationMode: 'batch',
   nodes: [...baseNodes, ...featureNodes],
   deviations: [],
 };
