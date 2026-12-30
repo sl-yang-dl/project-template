@@ -17,6 +17,6 @@
     "init": "node scripts/init-project.js"
   },
   "license": "MIT",
-  "templateVersion": "0.2.0",
+  "templateVersion": "0.2.1",
   "template": true
 }
