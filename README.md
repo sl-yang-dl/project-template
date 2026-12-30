@@ -42,6 +42,9 @@
 | **文档审批门禁**（Quality Gate） | 把"不许提前写代码"变成会返回退出码的机械检查；主干与 PR 分级 | `.ai/project-baseline.json`、`scripts/`、`.github/workflows/` |
 | **编排清单与会话状态** | 让「每份文档由专属 Agent 多轮会话生成、人编排成闭环」可运行、可检查 | `.ai/workflow.json`、`.ai/sessions/`、`scripts/check-workflow.js` |
 | **追踪链与进度巡检** | 编号闭合（BR → 需求 → 设计 → 任务 → AC）与"现在到哪了"不再靠人肉翻文档 | `scripts/check-traceability.js`、`scripts/status.js` |
+| **批量批准（人只出现一次）** | Phase A 连续跑完、人只一次 `ai:approve` 就定稿整条基线；脚本会拒绝未跑完、有悬置问题、有 Blocker、还有占位的批准 | `scripts/approve.js` |
+| **门禁自测** | 13 条回归测试覆盖「占位 / 编号解析 / 依赖顺序 / 批量批准 / 提前写码」，防止门禁被改坏后静默失效 | `tests/gate.test.js` |
+| **模板漂移检查** | 脚本、AGENTS、Agent 契约、CI 与派生项目逐文件比对，防止"以为在拦、其实跑的是旧门禁" | `scripts/sync-check.js` |
 
 核心关系：**Spec 是依据，Skills 是工作方法，Agents 是执行者，编排清单是它们的运行顺序与状态**。Skills 跨项目复用、不含项目专属业务规则；优先复用 Spec Kit 原生命令，不重复造轮子。
 
@@ -58,6 +61,8 @@
 ## 快速开始
 
 > 逐步操作、命令、高频 Blocker 对照表和真实踩坑见 [`USAGE.md`](USAGE.md)；已知缺口与改进优先级见 [`IMPROVEMENTS.md`](IMPROVEMENTS.md)。
+>
+> 本仓库自身的基线**刻意保持 `draft`**：它是示例工程，`docs/` 里那套「小型电商下单系统」是用来演示文档密度的样本，不是已批准的交付物。因此模板仓库的主干门禁放行 draft（见 CI 里的 `template: true` 分支）；`init` 生成的派生项目不带该标记，走严格版。
 
 1. **建项目**：`node scripts/init-project.js --name "项目名" --features a,b --dir ../my-project`（一条命令生成骨架，不复制示例业务文档）。手工方式见 `USAGE.md`。
 2. **先读示例，再替换**：本仓库 `docs/` 下是一套**填好的示例工程**——「小型电商下单系统」，含 11 条业务规则、2 个功能的完整三件套、2 份 ADR。它同时是「合格文档长什么样」的样板（`init` 生成的新项目不带这套示例）。替换时保持同样的结构与追踪链密度：
@@ -68,15 +73,23 @@
    - `docs/features/<feature>/{spec,design,tasks}.md`：`<FEATURE>-xxx` 需求 + `AC-xxx` 验收标准 + `T-<FEATURE>-xxx` 任务
 3. **分配节点**：在 `.ai/workflow.json` 的 `nodes` 为每份文档指定 Agent 契约、Skills、`dependsOn`、`handoff`、`doneCriteria`；功能级节点按 `<feature>` 复制三份。
 4. **跑会话**：按依赖顺序发起 Agent 会话，每轮把澄清、草稿、确认落到 `.ai/sessions/<node>.json`。`openQuestions` 非空不得定稿，`finalized` 必须有人填 `confirmedBy` / `approvedAt`。
-5. **跑门禁**：
+5. **批准基线**（`workflow.json` 的 `confirmationMode: batch` 时，人只在这里出现一次）：
 
    ```bash
+   npm run ai:approve -- --as "你的名字"   # 一次定稿全部节点 + 写 approvedCommit / orchestrationHash
+   ```
+
+   `per-node` 模式则逐份审阅、手工改 `.ai/project-baseline.json`（见 `USAGE.md` Step 5）。**批准前 `src/` 里出现任何源代码，门禁直接 Blocker。**
+6. **跑门禁**：
+
+   ```bash
+   npm run ai:test         # 门禁脚本回归测试（13 条；用 ai:test 以免盖住项目自己的 npm test）
    npm run ai:check        # 两个都跑（要求基线已批准）
    npm run ai:check:ci     # 同上，但 draft 状态下不因"未批准"失败，供 PR 使用
    ```
 
    输出 Pass / Warning / **Blocker（退出码 1，禁止实施）**。CI 已配置 `.github/workflows/ai-docs-gate.yml`，建议设为必需检查并保护默认分支。
-6. **人工批准**：填 `.ai/project-baseline.json` 的 `status: approved`、`approvedAt`、`approvedBy`、`approvedCommit`（必须填，否则门禁无法校验文档偏离）。**批准前 `src/` 里出现任何源代码，门禁直接 Blocker。**
+
 7. **闭环回流**：Phase B 发现偏差 → 在 `deviations` 登记 → 按 `closedLoop.routes` 回流文档节点、会话置 `reopened` 修订 → 下游重新确认、必要时重新审批基线 → 偏差 `resolved` 且会话 `finalized` 才允许重新实施。不直接改代码打补丁。
 
 > AI Agent 请从 `AGENTS.md` 开始读。
@@ -88,11 +101,14 @@ project/
 ├── README.md                      项目入口（本文件）
 ├── AGENTS.md                      Agent 工作入口，流程规则的唯一权威
 ├── FRAMEWORK.md                   [历史设计稿] 设计依据与取舍，不再随流程更新
-├── package.json                   门禁脚本入口（ai:check / ai:check:ci）
+├── package.json                   门禁脚本入口（ai:check / ai:approve / ai:sync / npm test）
+├── USAGE.md                       用法手册：三条路径、命令、高频 Blocker 对照、真实踩坑
+├── IMPROVEMENTS.md                改进记录：已落地的 P0/P1/P2 与仍未做的
+├── tests/gate.test.js             门禁脚本回归测试（node:test，零依赖）
 ├── .github/
 │   ├── agents/                    4 个角色模板 + 9 份文档级 Agent 契约
 │   ├── skills/                    5 个自定义 Skill（document-session 等）
-│   └── workflows/ai-docs-gate.yml CI 门禁
+│   └── workflows/ai-docs-gate.yml CI 门禁（PR 与主干分级；模板自身放行 draft）
 ├── .ai/
 │   ├── workflow.json              节点、依赖、交接、确认点、闭环回流
 │   ├── project-baseline.json      审批状态、必需文档与功能产物清单
@@ -102,8 +118,9 @@ project/
 │   ├── check-workflow.js          编排结构 + 依赖 + 会话语义 + 偏差回流 + 功能覆盖
 │   ├── check-traceability.js      追踪链 BR → 需求 → 设计 → 任务 → AC（仅告警）
 │   ├── status.js                  进度视图：节点状态与下一步
-│   ├── init-project.js            从模板生成新项目骨架
-│   └── sync-check.js              对比衍生项目与模板是否漂移
+│   ├── approve.js                 批量批准：一次定稿全部节点 + 写基线（人只出现一次）
+│   ├── init-project.js            从模板生成新项目骨架（含 tests、.gitignore）
+│   └── sync-check.js              对比衍生项目与模板是否漂移（含 CI 与 tests）
 ├── docs/
 │   ├── project/                   overview.md、domain.md
 │   ├── architecture/              system-architecture.md

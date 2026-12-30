@@ -76,9 +76,22 @@ const copyTree = (rel) => {
 };
 
 // ── 静态资产：门禁、规则、Agent 契约、Skill、CI ─────────────────
-for (const rel of ['scripts', 'AGENTS.md', '.github/agents', '.github/skills', '.github/workflows']) {
+for (const rel of ['scripts', 'AGENTS.md', '.github/agents', '.github/skills', '.github/workflows', 'tests']) {
   copyTree(rel);
 }
+
+write(
+  '.gitignore',
+  `node_modules/
+dist/
+build/
+coverage/
+.DS_Store
+.env
+.env.local
+*.log
+`,
+);
 
 // ── 文档骨架 ──────────────────────────────────────────────────
 const doc = {

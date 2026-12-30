@@ -9,6 +9,12 @@ name: AI Docs Gate
 #   但占位内容、批准后文档偏离、未批准却出现源码，照常阻断。
 # - 主干：用严格版。推送到 main/master 时若基线仍是 draft，必须失败——
 #   否则"批准前不得写代码"这条铁律在主干上永远不会生效。
+#
+# 例外：模板仓库自身。package.json 标了 "template": true 时，主干门禁也用 --allow-draft，
+# 因为它的示例基线刻意保持 draft（那是给派生项目看的 Phase A 样本）。
+# 派生项目由 init-project.js 生成 package.json，不带 template 标记，走严格版。
+#
+# 本文件在 sync-check 的共享清单里，改完记得 `npm run ai:sync -- --all ..`。
 
 on:
   pull_request:
@@ -27,6 +33,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+
+      - name: 门禁脚本回归测试
+        run: npm run ai:test
 
       - name: 编排与会话一致性
         run: node scripts/check-workflow.js
@@ -49,8 +58,21 @@ jobs:
         with:
           node-version: 20
 
+      - name: 识别是否模板仓库自身
+        id: meta
+        run: |
+          if node -e "process.exit(require('./package.json').template === true ? 0 : 1)"; then
+            echo "allow_draft=--allow-draft" >> "$GITHUB_OUTPUT"
+            echo "::notice::模板仓库自身：示例基线刻意保持 draft，主干门禁放行未批准状态"
+          else
+            echo "allow_draft=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 门禁脚本回归测试
+        run: npm run ai:test
+
       - name: 编排与会话一致性
         run: node scripts/check-workflow.js
 
       - name: 文档基线与 Phase B 门禁（主干：基线未批准直接阻断）
-        run: node scripts/check-doc-baseline.js
+        run: node scripts/check-doc-baseline.js ${{ steps.meta.outputs.allow_draft }}

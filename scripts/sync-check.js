@@ -8,7 +8,7 @@
  *   node scripts/sync-check.js ../ops-console
  *   node scripts/sync-check.js --all ../..        # 扫描父目录下所有带 .ai/workflow.json 的项目
  *
- * 检查范围：scripts/、AGENTS.md、.github/skills/、.github/agents/
+ * 检查范围：scripts/、AGENTS.md、.github/skills/、.github/agents/、.github/workflows/ai-docs-gate.yml
  * 输出：一致 / 不同（列出文件）/ 缺失（项目里没有该文件）
  * 退出码：全部一致 0；有差异 1（不影响任何门禁，仅用于主动巡检）
  *
@@ -21,7 +21,16 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 
 const ROOT = path.resolve(__dirname, '..');
-const SHARED_PATHS = ['scripts', 'AGENTS.md', '.github/skills', '.github/agents'];
+const SHARED_PATHS = [
+  'scripts',
+  'AGENTS.md',
+  '.github/skills',
+  '.github/agents',
+  // CI 门禁本身就是共享契约：一处修了 bug，其余项目不该继续跑旧版
+  '.github/workflows/ai-docs-gate.yml',
+  // 门禁脚本的回归测试：脚本相同，风险相同
+  'tests',
+];
 // 模板专属、衍生项目不需要的文件
 const TEMPLATE_ONLY = new Set(['scripts/init-project.js']);
 

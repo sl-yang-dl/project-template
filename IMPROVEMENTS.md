@@ -20,6 +20,11 @@
 | P2-6 | 占位检测收窄：`TODO` 只在标记行才算；支持 `<!-- gate:ignore-placeholder -->` 豁免 | `check-doc-baseline.js` |
 | — | 脚手架不再造内容：`init` 只生成章节与表头，不预置 `<PREFIX>-001` / `AC-xxx` / `T-xxx` 假编号；`check-traceability` 把「还没编号」单列为 Phase A 起草中，不计断链 | `scripts/init-project.js`、`scripts/check-traceability.js` |
 | P2-7 | **人只出现三次**：`confirmationMode: batch` + `scripts/approve.js`（`npm run ai:approve`）——Phase A 连续跑完一次批准，脚本拒绝「节点未跑到 awaiting-approval / 残留 openQuestions / 门禁 Blocker / 仍有占位」，批准即写 approvedBy/At/Commit/orchestrationHash 并批量 finalized | `scripts/approve.js`、`.ai/workflow.json`、`AGENTS.md`、`USAGE.md`、`scripts/init-project.js` |
+| — | 模板自身 CI 自相矛盾：主干用严格版，而模板基线刻意 draft，`push main` 必红 | `.github/workflows/ai-docs-gate.yml`（识别 `template: true` 放行 draft） |
+| — | `ops-console` **没有 CI 文件**，门禁从未在 CI 跑过（只靠本地自觉） | 已补 `.github/workflows/ai-docs-gate.yml` |
+| — | 门禁脚本零测试：正则与状态判定改坏会静默失效 | `tests/gate.test.js`（13 条，`npm run ai:test`）+ CI 步骤 |
+| — | `sync-check` 不覆盖 CI 与 tests，一处修完其余项目继续跑旧版 | `scripts/sync-check.js` 的 `SHARED_PATHS` |
+| — | 模板无 `.gitignore`；`init` 不生成；`FRAMEWORK.md` 无弃更声明 | `.gitignore`、`scripts/init-project.js`、`FRAMEWORK.md` |
 | P2-4 | Phase B 验证留档：`docs/features/<f>/verification.md`（AC 逐条 → 验证方式 → 结果），`deviations.source` 指向 `verification.md#AC-xxx`；`init` 生成骨架，`ai:trace --report` 生成断链清单 | `AGENTS.md`、`workflow.json`、`init-project.js`、`check-traceability.js` |
 
 三个实例（`daily-practice` / `ops-console` / `pdf-toolkit`）已同步脚本、`AGENTS.md`、npm 脚本与基线字段，重跑门禁：两个已批准项目仍 Pass，`daily-practice` 仍是"draft + 严格模式 Blocker"（符合预期）。
