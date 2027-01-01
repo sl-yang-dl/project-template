@@ -91,6 +91,7 @@ Skills 应跨项目复用，不含项目专属业务规则；优先复用 Spec K
 - 一份文档对应一个节点 id 与一份 `.ai/sessions/<node>.json`；状态机 `not-started → in-session → awaiting-approval → finalized`，偏差回流时 `reopened`。
 - 每轮会话：恢复状态 → 对照 `doneCriteria` 提问澄清 → 写草稿 → 落盘（`round`、`openQuestions`、`drafts`）→ 确认点由人审阅 → 定稿 → `handoff`。
 - 状态迁移走 `npm run ai:session -- <node>`（`--ask` / `--resolve` / `--draft` / `--ready` / `--finalize` / `--reopen`），不手写 `.ai/sessions/*.json`；`confirmedBy` 只能由 `--finalize --as` 从命令行给出，Agent 不得自行定稿。
+- 会话必须有实证：`awaiting-approval` / `finalized` 要求 `round ≥ 1` 且 `drafts` 非空，手写状态过不了 `check-workflow.js`。
 - Agent 只写自己节点的文档与会话文件，不跨节点覆盖；`dependsOn` 未 `finalized` 不得启动。
 
 ### 编排与闭环

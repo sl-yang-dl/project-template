@@ -2,6 +2,14 @@
 
 > 评审依据：通读规则、编排、门禁脚本与 CI，实跑 3 个派生项目。原始评审见文末附录，本文件顶部是当前状态。
 
+## 本轮已落地（v0.2.8，2027-01-01）
+
+| 编号 | 做了什么 | 落点 |
+| --- | --- | --- |
+| P0-1 | `ai:session --prompt`：把节点契约、inputs、doneCriteria、未决问题与上一轮结论渲染成开场 prompt，可直接粘给任意 AI，多轮会话不再靠人脑组织 | `scripts/session.js`、`USAGE.md`、`.ai/sessions/README.md` |
+| P0-2 | 会话实证：`awaiting-approval` / `finalized` 要求 `round ≥ 1` 且 `drafts` 非空，手写 JSON 直接改状态过不了门禁；定稿提交未改动该文档时给 Warning | `scripts/check-workflow.js`、`AGENTS.md`、`USAGE.md` |
+| — | 门禁自测 18 → 20 条（prompt 渲染、会话实证） | `tests/gate.test.js` |
+
 ## 本轮已落地（v0.2.7，2026-12-31）
 
 | 编号 | 做了什么 | 落点 |

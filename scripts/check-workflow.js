@@ -18,6 +18,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 const rootArg = process.argv.indexOf('--root');
 const ROOT = rootArg > -1 && process.argv[rootArg + 1]
@@ -29,6 +30,18 @@ const results = [];
 const add = (level, message) => results.push({ level, message });
 const exists = (rel) => fs.existsSync(path.join(ROOT, rel));
 const readJSON = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
+
+/** 某个提交改动的文件清单；git 不可用（浅克隆 / 无仓库）时返回 null，不因此报错。 */
+function changedFiles(commit) {
+  try {
+    return execFileSync('git', ['show', '--name-only', '--pretty=format:', commit], { cwd: ROOT, encoding: 'utf8' })
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+  } catch {
+    return null;
+  }
+}
 
 function checkNodes(wf) {
   const nodes = wf.nodes || [];
@@ -133,9 +146,26 @@ function checkInputsAreDependencies(nodes) {
 /**
  * 会话状态的语义校验：finalized 必须有人的确认痕迹，且不得遗留待澄清问题。
  * 防止 Agent 自己把节点从 in-session 直接写成 finalized 绕过确认点。
+ *
+ * 还要有"会话真的发生过"的实证：确认点与定稿都要求至少一轮草稿。
+ * 否则直接手写 JSON（round 0、drafts 空、confirmedBy 随手填）就能绕过整套流程。
  */
-function checkSessionIntegrity(sessions) {
+function checkSessionIntegrity(nodes, sessions) {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
   for (const [id, s] of Object.entries(sessions)) {
+    const node = byId.get(id) || {};
+    const round = Number.isInteger(s.round) ? s.round : 0;
+    const drafts = Array.isArray(s.drafts) ? s.drafts : [];
+
+    if (s.status === 'finalized' || s.status === 'awaiting-approval') {
+      if (round < 1) {
+        add('Blocker', `${id}: 状态为 ${s.status} 但 round 为 0，没有任何会话轮次（不得直接写状态）`);
+      }
+      if (drafts.length === 0) {
+        add('Blocker', `${id}: 状态为 ${s.status} 但 drafts 为空，缺少会话实证（用 npm run ai:session -- ${id} --draft 落一轮）`);
+      }
+    }
+
     if (s.status === 'finalized') {
       if (!s.confirmedBy || !s.confirmedAt || !s.finalizedCommit) {
         add('Blocker', `${id}: 会话为 finalized 但缺少 confirmedBy / confirmedAt / finalizedCommit（未经人确认不得定稿）`);
@@ -143,7 +173,15 @@ function checkSessionIntegrity(sessions) {
       if ((s.openQuestions || []).length > 0) {
         add('Blocker', `${id}: 会话为 finalized 但仍有 ${s.openQuestions.length} 个未解决 openQuestions`);
       }
+      // 定稿提交没碰过这份文档，通常是"审阅后未编辑就定稿"——不阻断，但值得看一眼。
+      if (s.finalizedCommit && node.document) {
+        const files = changedFiles(s.finalizedCommit);
+        if (files && !files.includes(node.document)) {
+          add('Warning', `${id}: 定稿提交 ${String(s.finalizedCommit).slice(0, 8)} 未改动 ${node.document}，确认是否为审阅后未编辑即定稿`);
+        }
+      }
     }
+
     if (s.status === 'awaiting-approval' && (s.openQuestions || []).length > 0) {
       add('Blocker', `${id}: 会话为 awaiting-approval 但仍有 openQuestions，不应进入确认点`);
     }
@@ -321,7 +359,7 @@ function main() {
   }
   const { nodes, sessions } = checkNodes(wf);
   checkInputsAreDependencies(nodes);
-  checkSessionIntegrity(sessions);
+  checkSessionIntegrity(nodes, sessions);
   checkDependencies(wf, nodes, sessions);
   checkReopenedDownstream(nodes, sessions);
   checkFeatureCoverage(wf, nodes);

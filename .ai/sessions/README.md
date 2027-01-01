@@ -32,6 +32,7 @@ not-started → in-session → awaiting-approval → finalized
 ## 怎么推进（不要手写 JSON）
 
 ```bash
+node scripts/session.js <node> --prompt                 # 输出本轮开场 prompt，直接粘给任意 AI
 node scripts/session.js <node> --ask "问题"             # 追加待澄清问题（→ in-session）
 node scripts/session.js <node> --resolve 1|all          # 解决第 1 个（从 1 起）或全部问题
 node scripts/session.js <node> --draft "本轮结论"        # 落一轮草稿，round+1
@@ -41,6 +42,8 @@ node scripts/session.js <node> --reopen                 # 偏差回流：置 reo
 ```
 
 `--finalize` 会先校验依赖已定稿、`openQuestions` 为空、git HEAD 可读；`confirmedBy` 只能从命令行给，避免 Agent 在会话里把自己定稿。
+
+**会话实证**：`awaiting-approval` / `finalized` 要求 `round ≥ 1` 且 `drafts` 非空——手写 JSON 直接改状态会被 `check-workflow.js` 判 Blocker。
 
 ## 与编排、门禁的关系
 

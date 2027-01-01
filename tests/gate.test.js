@@ -120,7 +120,8 @@ function mkProject(opts = {}) {
           status,
           round: status === 'not-started' ? 0 : 3,
           openQuestions: [],
-          drafts: [],
+          // 非未启动的节点必须有会话实证，否则 check-workflow 判 Blocker
+          drafts: status === 'not-started' ? [] : [{ round: 1, summary: '测试草稿' }],
           confirmedBy: null,
           confirmedAt: null,
           finalizedCommit: null,
@@ -385,6 +386,35 @@ test('session：未知节点直接拒绝', () => {
     const r = run(root, 'session.js', 'nope', '--show');
     assert.notEqual(r.code, 0, r.out);
     assert.match(r.out, /没有节点/);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('session --prompt：渲染契约、完成标准与收尾命令', () => {
+  const root = mkProject();
+  try {
+    const r = run(root, 'session.js', 'overview', '--prompt');
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /会话开场：overview/);
+    assert.match(r.out, /docs\/project\/overview\.md/);
+    assert.match(r.out, /完成标准/);
+    assert.match(r.out, /--draft/);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('会话实证：awaiting-approval 但 round 0 / drafts 空 → Blocker', () => {
+  const root = mkProject({ sessionStatus: { overview: 'awaiting-approval' } });
+  try {
+    const p = path.join(root, '.ai/sessions/overview.json');
+    const s = JSON.parse(fs.readFileSync(p, 'utf8'));
+    fs.writeFileSync(p, JSON.stringify({ ...s, round: 0, drafts: [] }, null, 2) + '\n');
+
+    const r = run(root, 'check-workflow.js');
+    assert.notEqual(r.code, 0, r.out);
+    assert.match(r.out, /round 为 0|缺少会话实证/);
   } finally {
     cleanup(root);
   }

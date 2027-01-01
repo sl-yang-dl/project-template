@@ -13,6 +13,7 @@
  * 这是约定与防手误，不是权限隔离：真正防止绕过仍靠 CI 必需检查 + 分支保护 + PR 审批。
  *
  * 用法：
+ *   node scripts/session.js <node> --prompt                输出本轮开场 prompt（可直接粘给 AI）
  *   node scripts/session.js <node> --show                  查看当前会话
  *   node scripts/session.js <node> --ask "问题"             追加待澄清问题（→ in-session）
  *   node scripts/session.js <node> --resolve 2|all          解决第 2 个（从 1 起）或全部问题
@@ -29,7 +30,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const ACTIONS = ['show', 'ask', 'resolve', 'draft', 'ready', 'reopen', 'finalize'];
+const ACTIONS = ['prompt', 'show', 'ask', 'resolve', 'draft', 'ready', 'reopen', 'finalize'];
 const VALUED = new Set(['root', 'ask', 'resolve', 'draft', 'as']);
 const argv = process.argv.slice(2);
 
@@ -43,7 +44,7 @@ const ROOT = path.resolve(flag('root') || path.join(__dirname, '..'));
 const DRY = has('dry-run');
 
 function usage(code = 1) {
-  console.log('用法：node scripts/session.js <node> --show|--ask "问题"|--resolve 2|all|--draft "结论"|--ready|--reopen|--finalize [--as 名字]');
+  console.log('用法：node scripts/session.js <node> --prompt|--show|--ask "问题"|--resolve 2|all|--draft "结论"|--ready|--reopen|--finalize [--as 名字]');
   process.exitCode = code;
 }
 
@@ -115,7 +116,7 @@ const action = actions[0];
 const status = session.status || 'not-started';
 
 // 定稿之后只有 --reopen 能改：否则"已确认"会被后续草稿悄悄覆盖。
-if (status === 'finalized' && !['show', 'reopen'].includes(action)) {
+if (status === 'finalized' && !['prompt', 'show', 'reopen'].includes(action)) {
   fail(`${nodeId} 已 finalized，需先 --reopen 才能继续修订`);
   return;
 }
@@ -137,7 +138,67 @@ function save(update, describe) {
   console.log(`${nodeId}：${describe}`);
 }
 
+/**
+ * 开场 prompt：把节点契约、输入、完成标准与当前会话状态渲染成一段可直接粘贴给任意 AI 的开场白。
+ * 目的：多轮会话不再靠人脑组织"这一轮从哪开始"。
+ */
+function buildPrompt() {
+  const out = [];
+  const drafts = session.drafts || [];
+  const questions = session.openQuestions || [];
+
+  out.push(`# 会话开场：${nodeId}`);
+  out.push('');
+  out.push(`你是 ${node.role || '文档 Agent'}，本轮只负责一份文档：\`${node.document}\`（节点 \`${nodeId}\`）。`);
+  out.push('');
+
+  out.push('## 先恢复上下文');
+  for (const input of node.inputs || []) {
+    out.push(`- ${input.startsWith('docs/') ? '读' : '依据'}：${input}`);
+  }
+  out.push(`- 会话状态：\`.ai/sessions/${nodeId}.json\`（当前 ${status}，已进行 ${session.round || 0} 轮）`);
+  if (node.agent) out.push(`- 角色契约：\`${node.agent}\``);
+  if ((node.skills || []).length) out.push(`- 工作方法：${node.skills.join('、')}`);
+  if ((node.speckitCommands || []).length) out.push(`- 可用的 Spec Kit 命令：${node.speckitCommands.join('、')}`);
+  out.push('');
+
+  out.push('## 完成标准（全部满足才能进入确认点）');
+  (node.doneCriteria || []).forEach((c, i) => out.push(`${i + 1}. ${c}`));
+  out.push('');
+
+  if (questions.length) {
+    out.push('## 未解决的待澄清问题（不猜测，先问人）');
+    questions.forEach((q, i) => out.push(`${i + 1}. ${q}`));
+    out.push('');
+  }
+
+  if (drafts.length) {
+    out.push('## 上一轮结论');
+    drafts.slice(-3).forEach((d) => out.push(`- 第 ${d.round} 轮：${d.summary}`));
+    out.push('');
+  }
+
+  out.push('## 约束');
+  out.push(`- 只写 \`${node.document}\` 与 \`.ai/sessions/${nodeId}.json\`，不碰其它节点的文档。`);
+  out.push('- 需求不明确必须提问，不擅自补充业务规则；不生成业务源代码。');
+  out.push('- 定稿由人执行，你只能把会话推到待确认。');
+  out.push('');
+
+  out.push('## 收尾（本轮结束时执行）');
+  out.push('```bash');
+  out.push(`npm run ai:session -- ${nodeId} --draft "本轮结论一句话"`);
+  out.push(`npm run ai:session -- ${nodeId} --ready`);
+  out.push('```');
+  return out.join('\n');
+}
+
 switch (action) {
+  case 'prompt': {
+    console.log(buildPrompt());
+    if (status === 'finalized') console.log('\n> 该节点已定稿；如需修订先 `--reopen`。');
+    break;
+  }
+
   case 'show': {
     console.log(`${nodeId}　${session.status}　round ${session.round}`);
     console.log(`文档：${node.document}`);

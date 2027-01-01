@@ -88,6 +88,7 @@ overview → domain → system-architecture → coding-standards → testing-sta
 **推进会话用命令，不手写 JSON**：
 
 ```bash
+npm run ai:session -- overview --prompt                  # 输出本轮开场 prompt，直接粘给任意 AI
 npm run ai:session -- overview --show                    # 当前状态、待澄清、草稿
 npm run ai:session -- overview --ask "运营能否代客下单"     # 记一个待澄清问题（→ in-session）
 npm run ai:session -- overview --resolve 1               # 解决第 1 个问题（或 all）
@@ -195,6 +196,7 @@ CI 分两个 job：PR 用宽松版（未批准不阻断，其余照常），**�
 | `文档已偏离批准基线，需重新审批` | 批准后改了 spec/design | 更新基线 `approvedCommit` 后重新审批 |
 | `功能 X 缺少 design.md` | 三件套不全 | 补齐，或从 `requiredFeatureArtifacts` 移除该项 |
 | `会话为 finalized 但缺少 confirmedBy` | Agent 自己定稿了 | 补人工确认字段，或退回 `awaiting-approval` |
+| `状态为 awaiting-approval 但 round 为 0 / drafts 为空` | 直接手写会话 JSON，没真开过会话 | 用 `ai:session` 走一轮：`--draft` 落结论 + `--ready` |
 | `依赖 overview 未 finalized，编排顺序被跳过` | 下游先定稿了 | 先让上游走完确认点 |
 | `inputs 引用了 docs/xxx（节点 y），但它不在依赖链路上` | workflow 的 inputs 与 dependsOn 不一致 | 二者对齐 |
 
