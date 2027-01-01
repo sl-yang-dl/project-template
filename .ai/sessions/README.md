@@ -29,6 +29,19 @@ not-started → in-session → awaiting-approval → finalized
 - `finalized`：人已确认，可作为下游节点依赖与 Phase A 审查依据。
 - `reopened`：Phase B 发现偏差，按 `.ai/workflow.json` 的 `closedLoop.routes` 回流，重开会话修订后再回到 `finalized`。
 
+## 怎么推进（不要手写 JSON）
+
+```bash
+node scripts/session.js <node> --ask "问题"             # 追加待澄清问题（→ in-session）
+node scripts/session.js <node> --resolve 1|all          # 解决第 1 个（从 1 起）或全部问题
+node scripts/session.js <node> --draft "本轮结论"        # 落一轮草稿，round+1
+node scripts/session.js <node> --ready                  # 问题清空后置 awaiting-approval
+node scripts/session.js <node> --finalize --as "名字"    # 人工定稿：写 confirmedBy / 时间 / 提交
+node scripts/session.js <node> --reopen                 # 偏差回流：置 reopened，清空确认字段
+```
+
+`--finalize` 会先校验依赖已定稿、`openQuestions` 为空、git HEAD 可读；`confirmedBy` 只能从命令行给，避免 Agent 在会话里把自己定稿。
+
 ## 与编排、门禁的关系
 
 - 编排清单定义依赖 `dependsOn` 与交接 `handoff`；Agent 按 `handoffs` 流转，人只在 `confirmationPoints` 介入。

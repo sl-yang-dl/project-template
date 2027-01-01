@@ -478,6 +478,7 @@ write(
 
 \`\`\`bash
 npm run ai:status          # 看进度与下一步
+npm run ai:session -- <node> --show   # 推进某份文档的会话
 npm run ai:workflow:check  # 编排与会话一致性
 npm run ai:docs:check:draft # 文档检查（未批准阶段不阻断）
 npm run ai:docs:check      # 严格检查（批准后、提交前）

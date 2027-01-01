@@ -14,6 +14,9 @@ name: AI Docs Gate
 # 因为它的示例基线刻意保持 draft（那是给派生项目看的 Phase A 样本）。
 # 派生项目由 init-project.js 生成 package.json，不带 template 标记，走严格版。
 #
+# 注意：template 是「被检查仓库自己声明」的字段，任何项目加一行就能绕过主干严格版。
+# 它只是模板仓库的标记，不是安全边界；真正的约束来自必需检查 + 受保护分支 + PR 审批。
+#
 # 本文件在 sync-check 的共享清单里，改完记得 `npm run ai:sync -- --all ..`。
 
 on:

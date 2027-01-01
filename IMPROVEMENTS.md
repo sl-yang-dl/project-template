@@ -2,6 +2,17 @@
 
 > 评审依据：通读规则、编排、门禁脚本与 CI，实跑 3 个派生项目。原始评审见文末附录，本文件顶部是当前状态。
 
+## 本轮已落地（v0.2.7，2026-12-31）
+
+| 编号 | 做了什么 | 落点 |
+| --- | --- | --- |
+| P0-2 | 会话推进 CLI `ai:session`（`--ask/--resolve/--draft/--ready/--finalize/--reopen`）：`confirmedBy` 只能从命令行给，`--finalize` 前置校验依赖已定稿与待澄清清空，Agent 无法在会话里自我定稿 | `scripts/session.js`、`package.json`、`AGENTS.md`、`USAGE.md`、`.ai/sessions/README.md` |
+| — | 修 `check-traceability.js` 里被写成 0x08 退格字符的 `\b`：BR 引用闭合检查此前一直在匹配不可见字符，等于从未生效 | `scripts/check-traceability.js` |
+| P1-1 | 占位词表统一（补 `待定` / `TBD`），`check-doc-baseline --json` 输出结构化结果，`approve` 读结果而不是 grep 中文文案 | `scripts/check-doc-baseline.js`、`scripts/approve.js` |
+| P1-3 | 模板自证闭环：11 个示例会话推到 `awaiting-approval`，`ai:approve --dry-run` 可直接演示批量批准计划 | `.ai/sessions/*.json` |
+| P1-4 | 版本对齐：`templateVersion` 0.2.4 → 0.2.7（此前一直落后于提交信息）；`sync-check` 输出的不再是"哪些不同"，而是可执行的逐文件 `cp` 命令 | `package.json`、`scripts/sync-check.js` |
+| P2 | 门禁自测 13 → 18 条（补 `--json`、`待定`、session CLI 三个场景） | `tests/gate.test.js`、CI |
+
 ## 本轮已落地（v0.2.0，2026-12-29）
 
 | 编号 | 做了什么 | 落点 |
@@ -22,7 +33,7 @@
 | P2-7 | **人只出现三次**：`confirmationMode: batch` + `scripts/approve.js`（`npm run ai:approve`）——Phase A 连续跑完一次批准，脚本拒绝「节点未跑到 awaiting-approval / 残留 openQuestions / 门禁 Blocker / 仍有占位」，批准即写 approvedBy/At/Commit/orchestrationHash 并批量 finalized | `scripts/approve.js`、`.ai/workflow.json`、`AGENTS.md`、`USAGE.md`、`scripts/init-project.js` |
 | — | 模板自身 CI 自相矛盾：主干用严格版，而模板基线刻意 draft，`push main` 必红 | `.github/workflows/ai-docs-gate.yml`（识别 `template: true` 放行 draft） |
 | — | 有派生项目**没有 CI 文件**，门禁从未在 CI 跑过（只靠本地自觉） | 已补 `.github/workflows/ai-docs-gate.yml` |
-| — | 门禁脚本零测试：正则与状态判定改坏会静默失效 | `tests/gate.test.js`（13 条，`npm run ai:test`）+ CI 步骤 |
+| — | 门禁脚本零测试：正则与状态判定改坏会静默失效 | `tests/gate.test.js`（18 条，`npm run ai:test`）+ CI 步骤 |
 | — | `sync-check` 不覆盖 CI 与 tests，一处修完其余项目继续跑旧版 | `scripts/sync-check.js` 的 `SHARED_PATHS` |
 | — | 模板无 `.gitignore`；`init` 不生成；`FRAMEWORK.md` 无弃更声明 | `.gitignore`、`scripts/init-project.js`、`FRAMEWORK.md` |
 | P2-4 | Phase B 验证留档：`docs/features/<f>/verification.md`（AC 逐条 → 验证方式 → 结果），`deviations.source` 指向 `verification.md#AC-xxx`；`init` 生成骨架，`ai:trace --report` 生成断链清单 | `AGENTS.md`、`workflow.json`、`init-project.js`、`check-traceability.js` |
@@ -31,6 +42,7 @@
 
 ## 仍未做（需要你拍板或后续排期）
 
+- **`template: true` 仍是自声明字段**：任何派生项目在 `package.json` 加一行，主干门禁就退回宽松版。已在 CI 注释与 README 标明「这不是安全边界」；彻底修法是把模板身份移出被检查仓库（CI 里按 `github.repository` 判定），或把示例搬到 `examples/` 让主干恢复严格版。
 - **`ai:trace --strict` 是否进 CI 必过**：现在 PR 里只告警。要设必过，得先补掉两个实例的 39 处设计落点（清单已生成在各自的 `docs/reviews/traceability.md`）。
 - **补落点的执行方式**：`design.md` 属基线锁定文件，改动必须重新批准（人来做）。建议按清单在 design 的「与需求/业务规则的对应」小节逐条加 `需求编号 → 章节`。
 - **verification 骨架的填充**：三个派生项目各功能已生成骨架（AC 清单取自 spec 当前版本），结果与验证方式待 Phase B 填；某项目的已 resolved 偏差还没有逐条对应到具体 AC。

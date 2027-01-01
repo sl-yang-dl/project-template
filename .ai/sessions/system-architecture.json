@@ -1,10 +1,15 @@
 {
   "node": "system-architecture",
   "document": "docs/architecture/system-architecture.md",
-  "status": "not-started",
-  "round": 0,
+  "status": "awaiting-approval",
+  "round": 1,
   "openQuestions": [],
-  "drafts": [],
+  "drafts": [
+    {
+      "round": 1,
+      "summary": "示例文档已写入，等待人工确认"
+    }
+  ],
   "confirmedBy": null,
   "confirmedAt": null,
   "finalizedCommit": null

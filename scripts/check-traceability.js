@@ -140,14 +140,14 @@ function main() {
 
     // BR 引用闭合
     if (domain) {
-      const definedBR = new Set([...domain.matchAll(/BR-\d{2,}/g)].map((m) => m[0]));
+      const definedBR = new Set([...domain.matchAll(/\bBR-\d{2,}\b/g)].map((m) => m[0]));
       for (const doc of [
         ['spec.md', spec],
         ['design.md', design],
         ['tasks.md', tasks],
       ]) {
         if (!doc[1]) continue;
-        const refs = new Set([...doc[1].matchAll(/BR-\d{2,}/g)].map((m) => m[0]));
+        const refs = new Set([...doc[1].matchAll(/\bBR-\d{2,}\b/g)].map((m) => m[0]));
         for (const r of refs) {
           if (!definedBR.has(r)) add('Warning', `${feature}/${doc[0]}: 引用了 domain.md 中不存在的 ${r}`, feature);
         }
@@ -189,14 +189,14 @@ function main() {
     }
   }
   out.push('─'.repeat(64));
-  const blockers = results.length;
-  if (!blockers) {
+  const broken = results.length;
+  if (!broken) {
     out.push(`结论：Pass（检查了 ${checked} 个功能）`);
   } else if (STRICT) {
-    out.push(`结论：${blockers} 处断链（--strict 视为失败）`);
+    out.push(`结论：${broken} 处断链（--strict 视为失败）`);
     process.exitCode = 1;
   } else {
-    out.push(`结论：${blockers} 处断链 —— 仅告警，交 documentation-audit / 人工判定是否阻断`);
+    out.push(`结论：${broken} 处断链 —— 仅告警，交 documentation-audit / 人工判定是否阻断`);
   }
   for (const line of out) console.log(line);
 

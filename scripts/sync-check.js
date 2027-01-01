@@ -87,7 +87,15 @@ function compare(target) {
   if (differing.length) console.log(`  不同（${differing.length}）：\n    ` + differing.join('\n    '));
   if (missing.length) console.log(`  缺失（${missing.length}）：\n    ` + missing.join('\n    '));
   if (extra.length) console.log(`  该端独有（${extra.length}，通常是项目自己的脚本）：\n    ` + extra.join('\n    '));
-  if (!differing.length && !missing.length) console.log('  一致：无需同步');
+  if (!differing.length && !missing.length) {
+    console.log('  一致：无需同步');
+    return 0;
+  }
+  // 只报"不同"不够用：给出可直接执行的逐文件命令，由人确认后执行。
+  console.log('  同步命令（逐个确认后执行）：');
+  for (const rel of [...differing, ...missing]) {
+    console.log(`    cp "${path.join(ROOT, rel)}" "${path.join(target, rel)}"`);
+  }
   return differing.length + missing.length;
 }
 

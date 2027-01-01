@@ -118,11 +118,10 @@ function checkInputsAreDependencies(nodes) {
     const deps = transitive(n.id);
     for (const input of n.inputs || []) {
       if (typeof input !== 'string' || !input.startsWith('docs/')) continue;
-      const dir = input.endsWith('/') ? input : input;
       for (const other of nodes) {
         if (other.id === n.id) continue;
         const doc = other.document || '';
-        const hit = doc === dir || doc.startsWith(dir);
+        const hit = doc === input || doc.startsWith(input);
         if (hit && !deps.has(other.id)) {
           add('Blocker', `${n.id}: inputs 引用了 ${input}（节点 ${other.id}），但它不在依赖链路上`);
         }

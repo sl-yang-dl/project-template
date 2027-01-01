@@ -85,8 +85,22 @@ overview → domain → system-architecture → coding-standards → testing-sta
 
 **一轮会话 = 一次对话**，Agent 每轮只做三件事：读 `.ai/sessions/<node>.json` 恢复状态 → 对照 `doneCriteria` 提问题 → 写文档并落盘会话文件（`round` +1、`drafts` 追加一条、`openQuestions` 记录未决项）。
 
+**推进会话用命令，不手写 JSON**：
+
+```bash
+npm run ai:session -- overview --show                    # 当前状态、待澄清、草稿
+npm run ai:session -- overview --ask "运营能否代客下单"     # 记一个待澄清问题（→ in-session）
+npm run ai:session -- overview --resolve 1               # 解决第 1 个问题（或 all）
+npm run ai:session -- overview --draft "范围已确认"        # 落一轮草稿，round+1
+npm run ai:session -- overview --ready                   # 问题清空后置 awaiting-approval
+npm run ai:session -- overview --finalize --as "你的名字"   # 人工定稿：写确认人、时间、提交
+npm run ai:session -- overview --reopen                  # 偏差回流：置 reopened 并清空确认字段
+```
+
+`--finalize` 会校验依赖已定稿、`openQuestions` 为空、git HEAD 与确认人齐全；`confirmedBy` 只能从命令行给，Agent 无法在会话里自我定稿。这是防手误的约定，不是权限隔离——真正防绕过靠 CI 必需检查与分支保护。
+
 人的检查点只有两个：
-- **每份文档**：`status` 变成 `awaiting-approval` 时看一眼，认可就填 `confirmedBy` / `confirmedAt` / `finalizedCommit`，置 `finalized`。
+- **每份文档**：`status` 变成 `awaiting-approval` 时看一眼，认可就 `--finalize`（等价于填 `confirmedBy` / `confirmedAt` / `finalizedCommit` 并置 `finalized`）。
 - **整个 Phase A**：`documentation-audit` 出结论后批准基线（见 Step 5）。
 
 ### Step 5 批准基线（门禁的分界线）
@@ -159,8 +173,9 @@ npm run ai:check:ci          # = docs 宽松 + workflow
 
 npm run ai:trace             # 追踪链 BR → 需求 → 设计 → 任务 → AC（仅告警）
 npm run ai:trace:strict      # 同上，断链即失败
-npm run ai:test              # 门禁脚本回归测试（13 条，防"改坏门禁却没人发现"）
+npm run ai:test              # 门禁脚本回归测试（18 条，防"改坏门禁却没人发现"）
 npm run ai:status            # 进度表：谁该动、下一步
+npm run ai:session           # 会话推进：--show/--ask/--resolve/--draft/--ready/--finalize/--reopen
 npm run ai:approve           # 一次批准整条 Phase A（batch 模式）：定稿全部节点 + 写基线
 npm run ai:sync -- --all ..  # 派生项目与模板的脚本/AGENTS 是否漂移
 npm run ai:workflow:hash     # 输出编排 hash，批准基线时填进 orchestrationHash

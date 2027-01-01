@@ -16,10 +16,11 @@
     "ai:sync": "node scripts/sync-check.js",
     "init": "node scripts/init-project.js",
     "ai:approve": "node scripts/approve.js",
+    "ai:session": "node scripts/session.js",
     "test": "node --test tests/*.test.js",
     "ai:test": "node --test tests/*.test.js"
   },
   "license": "MIT",
-  "templateVersion": "0.2.4",
+  "templateVersion": "0.2.7",
   "template": true
 }

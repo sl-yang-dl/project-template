@@ -93,21 +93,31 @@ if (pending.length === 0 && finalized.length) {
 
 // 门禁必须全绿：此刻基线还是 draft，用 --allow-draft 只放行"状态未批准"这一条，
 // 必需文档缺失、占位、节点结构问题仍然是 Blocker / Warning。
-const gates = [
-  ['node scripts/check-doc-baseline.js --allow-draft', '文档基线门禁'],
-  ['node scripts/check-workflow.js', '编排门禁'],
-];
-for (const [cmd, label] of gates) {
-  const [bin, script, ...rest] = cmd.split(' ');
-  const r = run(bin, [script, ...rest]);
-  // 批准 = 把文档定稿。占位内容（"待补充/待定"）在 draft 下只是 Warning，
+// 文档门禁用 --json 输出：批准脚本读结构化结果，不再 grep 中文文案——
+// 提示语一改就静默失效，是门禁最危险的坏法。
+const docGate = run('node', ['scripts/check-doc-baseline.js', '--allow-draft', '--json']);
+let docReport = null;
+try {
+  docReport = JSON.parse(docGate.stdout || '');
+} catch {
+  fail(`文档基线门禁未返回可解析的 JSON（退出码 ${docGate.status}）：\n${(docGate.stdout || '').trim().split('\n').slice(-6).join('\n')}`);
+}
+if (docReport) {
+  // 批准 = 把文档定稿。占位内容在 draft 下只是 Warning，
   // 但批成 approved 之后就成了"批准了一份空文档"，所以这里升为硬拦截。
-  if (label === '文档基线门禁' && /占位/.test(r.stdout || '') && !has('force')) {
-    fail(`仍有占位内容，不能批准（${(r.stdout.match(/Warning \d+/g) || []).join(' / ')}）。补齐文档后重试，或加 --force 强行批准`);
+  const placeholders = docReport.placeholderDocs || [];
+  if (placeholders.length && !has('force')) {
+    fail(`仍有占位内容，不能批准：\n    ${placeholders.join('\n    ')}\n  补齐后重试，或加 --force 强行批准`);
   }
-  if (r.status !== 0) {
-    fail(`${label}未通过（${cmd} 退出码 ${r.status}）：\n${(r.stdout || '').trim().split('\n').slice(-6).join('\n')}`);
+  const blockers = (docReport.results || []).filter((r) => r.level === 'Blocker');
+  if (blockers.length || docGate.status !== 0) {
+    fail(`文档基线门禁未通过：\n    ${blockers.map((b) => b.message).join('\n    ') || '（见 check-doc-baseline 输出）'}`);
   }
+}
+
+const wfGate = run('node', ['scripts/check-workflow.js']);
+if (wfGate.status !== 0) {
+  fail(`编排门禁未通过（退出码 ${wfGate.status}）：\n${(wfGate.stdout || '').trim().split('\n').slice(-6).join('\n')}`);
 }
 
 if (errors.length) {

@@ -310,6 +310,86 @@ test('approve 成功：一次定稿全部节点并写入基线', () => {
   }
 });
 
+// ── 结构化输出与占位词表 ────────────────────────────────────
+test('check-doc-baseline --json：占位清单可被机器读取', () => {
+  const root = mkProject({ overview: '# overview\n\n待补充\n' });
+  try {
+    const r = run(root, 'check-doc-baseline.js', '--allow-draft', '--json');
+    const data = JSON.parse(r.out);
+    assert.equal(data.status, 'draft');
+    assert.equal(data.conclusion, 'Warning');
+    assert.deepEqual(data.placeholderDocs, ['docs/project/overview.md']);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('approve 拒绝：占位词表含「待定」', () => {
+  const all = Object.fromEntries(NODES.map((id) => [id, 'awaiting-approval']));
+  const root = mkProject({ sessionStatus: all, overview: '# overview\n\n接口方案待定\n' });
+  try {
+    const r = run(root, 'approve.js', '--as', 'tester');
+    assert.notEqual(r.code, 0, r.out);
+    assert.match(r.out, /占位/);
+    assert.match(r.out, /overview\.md/, '应列出仍含占位的具体文档，而不是只报一句总数');
+  } finally {
+    cleanup(root);
+  }
+});
+
+// ── 会话推进 CLI ────────────────────────────────────────────
+test('session：问题未清空不能置待确认，定稿后写入确认人', () => {
+  const root = mkProject();
+  const read = () =>
+    JSON.parse(fs.readFileSync(path.join(root, '.ai/sessions/overview.json'), 'utf8'));
+  try {
+    assert.equal(run(root, 'session.js', 'overview', '--ask', '运营能否代客下单').code, 0);
+    assert.equal(read().status, 'in-session');
+    assert.equal(read().openQuestions.length, 1);
+
+    const ready = run(root, 'session.js', 'overview', '--ready');
+    assert.notEqual(ready.code, 0, ready.out);
+    assert.match(ready.out, /待澄清/);
+
+    assert.equal(run(root, 'session.js', 'overview', '--resolve', '1').code, 0);
+    assert.equal(run(root, 'session.js', 'overview', '--draft', '范围已确认').code, 0);
+    assert.equal(run(root, 'session.js', 'overview', '--ready').code, 0, '置待确认应成功');
+
+    const fin = run(root, 'session.js', 'overview', '--finalize', '--as', 'tester');
+    assert.equal(fin.code, 0, fin.out);
+    assert.equal(read().status, 'finalized');
+    assert.equal(read().confirmedBy, 'tester');
+    assert.ok(read().finalizedCommit);
+    assert.equal(run(root, 'check-workflow.js').code, 0, '经 CLI 定稿后编排门禁应通过');
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('session：依赖未定稿时拒绝 --finalize', () => {
+  const root = mkProject();
+  try {
+    assert.equal(run(root, 'session.js', 'demo.design', '--draft', '设计初稿').code, 0);
+    assert.equal(run(root, 'session.js', 'demo.design', '--ready').code, 0);
+    const r = run(root, 'session.js', 'demo.design', '--finalize', '--as', 'tester');
+    assert.notEqual(r.code, 0, r.out);
+    assert.match(r.out, /依赖未定稿/);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('session：未知节点直接拒绝', () => {
+  const root = mkProject();
+  try {
+    const r = run(root, 'session.js', 'nope', '--show');
+    assert.notEqual(r.code, 0, r.out);
+    assert.match(r.out, /没有节点/);
+  } finally {
+    cleanup(root);
+  }
+});
+
 // ── 提前写码 ────────────────────────────────────────────────
 test('基线未批准就出现源码：阻断', () => {
   const root = mkProject();

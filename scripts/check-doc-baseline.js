@@ -20,6 +20,8 @@
  * - excludeFromDrift：不计入"偏离批准版本"的文档（默认 tasks.md 任务状态）
  * - sourceDirs：允许出现业务代码的目录（默认 ["src"]，Next.js/PWA 多包仓库可改）
  * - orchestrationHash：批准时 .ai/workflow.json 的 sha256，用 --print-orchestration-hash 生成
+ * - --json：输出结构化结果（status / conclusion / counts / placeholderDocs / results），
+ *   供 approve.js 等脚本消费；机器判定不依赖中文提示文案。
  */
 
 const fs = require('node:fs');
@@ -32,7 +34,9 @@ const ROOT = rootArg > -1 && process.argv[rootArg + 1]
   : path.resolve(__dirname, '..');
 const BASELINE_FILE = path.join(ROOT, '.ai', 'project-baseline.json');
 const APPROVED_STATUSES = ['approved', 'implementing', 'completed'];
-const PLACEHOLDER = /待补充|待填写/;
+// 占位词表是唯一来源：approve.js 不再自己判定"有没有占位"，而是读这里的 --json 结果。
+// 改词表只改这一行，避免两处口径不一致（曾出现注释写"待定"、正则不认的情况）。
+const PLACEHOLDER = /待补充|待填写|待定|TBD/;
 // TODO 只在"标记行"才视为占位：行首 TODO、或 HTML 注释里的 TODO。
 // 正文里正常出现的"遗留 TODO 项"不该阻断。
 const TODO_MARK = /<!--\s*TODO|^[ \t]*(?:[-*][ \t]*)?TODO[:：\s]/m;
@@ -47,6 +51,8 @@ const IGNORED_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', '.git
 
 const results = [];
 const add = (level, message) => results.push({ level, message });
+// 仍含占位内容的文档清单：--json 输出给 approve.js 用，避免靠 grep 中文文案判定。
+const placeholderDocs = [];
 
 /**
  * 文档偏离检查的排除项：tasks.md 的任务状态是执行记录，随 Phase B 推进变化，
@@ -114,6 +120,7 @@ function checkPlaceholders(docs, baseline) {
     const text = fs.readFileSync(abs, 'utf8');
     if (PLACEHOLDER_IGNORE.test(text)) continue;
     if (!PLACEHOLDER.test(text) && !TODO_MARK.test(text)) continue;
+    placeholderDocs.push(rel);
     if (approved) {
       add('Blocker', `基线为 ${baseline.status}，但文档仍为占位内容：${rel}`);
     } else {
@@ -207,10 +214,24 @@ function checkNoSourceBeforeApproval(baseline) {
 
 function report() {
   const counts = { Pass: 0, Warning: 0, Blocker: 0 };
+  for (const r of results) counts[r.level]++;
+
+  // --json：给其它脚本（approve.js）消费的结构化结果。
+  // 机器判定不要依赖中文文案，否则改一句提示语就能让上游静默失效。
+  if (process.argv.includes('--json')) {
+    const conclusion = counts.Blocker ? 'Blocker' : counts.Warning ? 'Warning' : 'Pass';
+    console.log(JSON.stringify(
+      { status: CURRENT_STATUS, conclusion, counts, placeholderDocs, results },
+      null,
+      2,
+    ));
+    if (counts.Blocker) process.exitCode = 1;
+    return;
+  }
+
   console.log('文档基线检查 / Documentation Baseline Check');
   console.log('─'.repeat(64));
   for (const r of results) {
-    counts[r.level]++;
     console.log(`[${r.level.padEnd(7)}] ${r.message}`);
   }
   if (results.length === 0) console.log('[Pass   ] 必需文档齐全，审批状态有效');
