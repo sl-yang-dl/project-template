@@ -2,6 +2,18 @@
 
 > 评审依据：通读规则、编排、门禁脚本与 CI，实跑 3 个派生项目。原始评审见文末附录，本文件顶部是当前状态。
 
+## 本轮已落地（v0.3.0，2027-01-01）
+
+| 编号 | 做了什么 | 落点 |
+| --- | --- | --- |
+| — | 补**手艺类** Skill：`requirement-interrogation`（需求逼问 / grill-me）——按角色权限、状态边界、口径、失败路径、不可逆动作等 9 个维度追问，答不上来进 openQuestions，不替人拍板 | `.github/skills/requirement-interrogation/` |
+| — | 补 `ui-design`：信息架构、关键流程、状态矩阵（空/加载/部分失败/错误/无权限/极端数据）、交互约定、响应式取舍、可访问性、组件边界与文案规则，产出写进 design.md 且每个关键状态要有 AC | `.github/skills/ui-design/` |
+| — | 补 `api-contract-design`：端点表、字段与约束、错误码枚举（不许"其他"兜底）、幂等与重试、分页稳定性、并发冲突、字段级可见性、版本兼容 | `.github/skills/api-contract-design/` |
+| — | 补 `test-design`：从 AC 反推用例、分层选择、等价类/边界值/状态机全迁移/权限矩阵、并发与幂等、测试数据与断言质量 | `.github/skills/test-design/` |
+| — | 新增 `GLOSSARY.md`：节点 / 会话 / 草稿 / 定稿 / 基线 / 门禁 / 偏差 / 回流 / 闭环 / 追踪链 / 会话实证等术语，每条带"容易误解成"，并单列最常混用的三对词；`init` 与 `sync-check` 一并纳入 | `GLOSSARY.md`、`init-project.js`、`sync-check.js` |
+| — | 面向人的文档加"读者 + 何时读"：README（5 分钟决定用不用）、AGENTS（人只需 §0/§2/§5）、USAGE（人读，给三条阅读路径）、`.ai/sessions/README`（Agent 每轮必读） | `README.md`、`AGENTS.md`、`USAGE.md`、`.ai/sessions/README.md` |
+| — | 接入编排：`overview`/`domain`/`*.spec` 挂需求逼问，`system-architecture`/`*.design` 挂 API 契约，`*.design` 挂 UI 设计，`*.tasks` 与 `testing-standards` 挂测试设计；同步 7 份 agent 契约与 `init-project.js`（新项目自动继承） | `.ai/workflow.json`、`.github/agents/`、`scripts/init-project.js` |
+
 ## 本轮已落地（v0.2.8，2027-01-01）
 
 | 编号 | 做了什么 | 落点 |

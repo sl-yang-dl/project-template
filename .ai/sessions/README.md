@@ -1,5 +1,7 @@
 # 会话状态目录
 
+> **读者**：Agent（每轮开工前读）与排查进度的人。术语见 [`GLOSSARY.md`](../../GLOSSARY.md)。
+
 每份文档对应一个节点（`.ai/workflow.json` 的 `nodes[].id`），状态写在 `<node>.json`。**一个 Agent 会话只写自己节点的文件**，避免多轮会话并发时互相覆盖。
 
 ## 字段

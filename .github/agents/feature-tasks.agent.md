@@ -4,7 +4,7 @@ description: 按功能实例生成 docs/features/<feature>/tasks.md：任务编�
 node: "<feature>.tasks"
 target-document: "docs/features/<feature>/tasks.md"
 role: Architect Agent
-skills: [document-session, feature-specification]
+skills: [document-session, feature-specification, test-design]
 speckit-commands: [/speckit-tasks]
 handoffs:
   - label: 文档质量审查
@@ -23,7 +23,7 @@ handoffs:
 ## 输入
 
 - 同功能的 `design.md`（依赖）。
-- Skills：`document-session`、`feature-specification`；优先复用 `/speckit-tasks`。
+- Skills：`document-session`、`feature-specification`、`test-design`；优先复用 `/speckit-tasks`。
 
 ## 会话
 

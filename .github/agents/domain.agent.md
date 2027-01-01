@@ -4,7 +4,7 @@ description: 通过多轮会话生成 docs/project/domain.md：领域模型、�
 node: domain
 target-document: docs/project/domain.md
 role: Product Spec Agent
-skills: [document-session, project-discovery, project-foundation]
+skills: [document-session, project-discovery, project-foundation, requirement-interrogation]
 handoffs:
   - label: 设计系统架构
     agent: system-architecture
@@ -23,7 +23,7 @@ handoffs:
 
 - `docs/project/overview.md`（依赖）。
 - 人确认的业务规则与约束。
-- Skills：`document-session`、`project-discovery`、`project-foundation`。
+- Skills：`document-session`、`project-discovery`、`project-foundation`、`requirement-interrogation`。
 
 ## 会话
 

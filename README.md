@@ -2,6 +2,8 @@
 
 **把「和 AI 聊天直接生成代码」换成「想法 → 文档 → 人工批准 → 代码」的模板仓库。**
 
+> **读者**：第一次接触这套流程的人，5 分钟决定要不要用。术语（节点 / 会话 / 基线 / 回流）见 [GLOSSARY.md](GLOSSARY.md)。
+>
 > 流程规则的唯一权威是 [AGENTS.md](AGENTS.md)；本文件只讲怎么用。操作步骤与常见 Blocker 见 [USAGE.md](USAGE.md)。
 
 ## 这是什么
@@ -55,6 +57,7 @@ Phase B（写代码）    按 tasks 实施 → 测试 → 逐条 AC 验证 → �
 
 | 想知道 | 看 |
 | --- | --- |
+| 术语到底指什么（节点 / 会话 / 基线 / 偏差） | [GLOSSARY.md](GLOSSARY.md) |
 | 流程规则（唯一权威） | [AGENTS.md](AGENTS.md) |
 | 具体操作、命令、高频 Blocker | [USAGE.md](USAGE.md) |
 | 节点、依赖、交接、偏差回流 | `.ai/workflow.json` |

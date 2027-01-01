@@ -4,7 +4,7 @@ description: 通过多轮会话生成 docs/architecture/system-architecture.md�
 node: system-architecture
 target-document: docs/architecture/system-architecture.md
 role: Architect Agent
-skills: [document-session, project-foundation]
+skills: [document-session, project-foundation, api-contract-design]
 speckit-commands: [/speckit-plan]
 handoffs:
   - label: 制定编码规范
@@ -23,7 +23,7 @@ handoffs:
 ## 输入
 
 - `docs/project/overview.md`、`docs/project/domain.md`（依赖）。
-- Skills：`document-session`、`project-foundation`；`/speckit-plan`。
+- Skills：`document-session`、`project-foundation`、`api-contract-design`；`/speckit-plan`。
 
 ## 会话
 

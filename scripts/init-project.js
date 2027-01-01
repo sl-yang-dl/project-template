@@ -76,7 +76,7 @@ const copyTree = (rel) => {
 };
 
 // ── 静态资产：门禁、规则、Agent 契约、Skill、CI ─────────────────
-for (const rel of ['scripts', 'AGENTS.md', '.github/agents', '.github/skills', '.github/workflows', 'tests']) {
+for (const rel of ['scripts', 'AGENTS.md', 'GLOSSARY.md', '.github/agents', '.github/skills', '.github/workflows', 'tests']) {
   copyTree(rel);
 }
 
@@ -314,7 +314,7 @@ const baseNodes = [
     document: 'docs/project/overview.md',
     agent: '.github/agents/overview.agent.md',
     role: 'Product Spec Agent',
-    skills: ['document-session', 'project-discovery'],
+    skills: ['document-session', 'project-discovery', 'requirement-interrogation'],
     speckitCommands: [],
     inputs: ['人提供的项目想法与业务需求'],
     dependsOn: [],
@@ -326,7 +326,7 @@ const baseNodes = [
     document: 'docs/project/domain.md',
     agent: '.github/agents/domain.agent.md',
     role: 'Product Spec Agent',
-    skills: ['document-session', 'project-discovery', 'project-foundation'],
+    skills: ['document-session', 'project-discovery', 'project-foundation', 'requirement-interrogation'],
     speckitCommands: [],
     inputs: ['docs/project/overview.md', '人确认的业务规则与约束'],
     dependsOn: ['overview'],
@@ -338,7 +338,7 @@ const baseNodes = [
     document: 'docs/architecture/system-architecture.md',
     agent: '.github/agents/system-architecture.agent.md',
     role: 'Architect Agent',
-    skills: ['document-session', 'project-foundation'],
+    skills: ['document-session', 'project-foundation', 'api-contract-design'],
     speckitCommands: ['/speckit-plan'],
     inputs: ['docs/project/overview.md', 'docs/project/domain.md'],
     dependsOn: ['overview', 'domain'],
@@ -362,7 +362,7 @@ const baseNodes = [
     document: 'docs/standards/testing-standards.md',
     agent: '.github/agents/testing-standards.agent.md',
     role: 'Architect Agent',
-    skills: ['document-session', 'project-foundation', 'feature-specification'],
+    skills: ['document-session', 'project-foundation', 'feature-specification', 'test-design'],
     speckitCommands: ['/speckit-constitution'],
     inputs: ['docs/architecture/system-architecture.md', 'docs/standards/coding-standards.md'],
     dependsOn: ['system-architecture', 'coding-standards'],
@@ -379,7 +379,7 @@ for (const f of features) {
       document: `docs/features/${f}/spec.md`,
       agent: '.github/agents/feature-spec.agent.md',
       role: 'Product Spec Agent',
-      skills: ['document-session', 'feature-specification'],
+      skills: ['document-session', 'feature-specification', 'requirement-interrogation'],
       speckitCommands: ['/speckit-specify', '/speckit-clarify', '/speckit-checklist'],
       inputs: ['docs/project/domain.md', 'docs/architecture/system-architecture.md', '功能清单'],
       dependsOn: ['domain', 'system-architecture'],
@@ -391,7 +391,7 @@ for (const f of features) {
       document: `docs/features/${f}/design.md`,
       agent: '.github/agents/feature-design.agent.md',
       role: 'Architect Agent',
-      skills: ['document-session', 'project-foundation', 'feature-specification'],
+      skills: ['document-session', 'project-foundation', 'feature-specification', 'ui-design', 'api-contract-design'],
       speckitCommands: ['/speckit-plan'],
       inputs: [`docs/features/${f}/spec.md`, 'docs/standards/'],
       dependsOn: [`${f}.spec`, 'system-architecture', 'coding-standards', 'testing-standards'],
@@ -403,7 +403,7 @@ for (const f of features) {
       document: `docs/features/${f}/tasks.md`,
       agent: '.github/agents/feature-tasks.agent.md',
       role: 'Architect Agent',
-      skills: ['document-session', 'feature-specification'],
+      skills: ['document-session', 'feature-specification', 'test-design'],
       speckitCommands: ['/speckit-tasks'],
       inputs: [`docs/features/${f}/design.md`],
       dependsOn: [`${f}.design`],

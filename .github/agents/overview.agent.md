@@ -4,7 +4,7 @@ description: 通过多轮会话生成 docs/project/overview.md：项目目标、
 node: overview
 target-document: docs/project/overview.md
 role: Product Spec Agent
-skills: [document-session, project-discovery]
+skills: [document-session, project-discovery, requirement-interrogation]
 handoffs:
   - label: 建立领域模型与业务规则
     agent: domain
@@ -22,7 +22,7 @@ handoffs:
 ## 输入
 
 - 人提供的项目想法与业务需求。
-- `document-session` + `project-discovery` 两个 Skills。
+- `document-session` + `project-discovery` + `requirement-interrogation` 三个 Skills。
 
 ## 会话
 

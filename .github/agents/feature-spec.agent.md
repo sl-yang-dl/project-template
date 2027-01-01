@@ -4,7 +4,7 @@ description: 按功能实例生成 docs/features/<feature>/spec.md：需求编�
 node: "<feature>.spec"
 target-document: "docs/features/<feature>/spec.md"
 role: Product Spec Agent
-skills: [document-session, feature-specification]
+skills: [document-session, feature-specification, requirement-interrogation]
 speckit-commands: [/speckit-specify, /speckit-clarify, /speckit-checklist]
 handoffs:
   - label: 编写功能技术设计
@@ -23,7 +23,7 @@ handoffs:
 ## 输入
 
 - `docs/project/domain.md`、`docs/architecture/system-architecture.md`、功能清单（依赖）。
-- Skills：`document-session`、`feature-specification`；Spec Kit 原生命令优先。
+- Skills：`document-session`、`feature-specification`、`requirement-interrogation`；Spec Kit 原生命令优先。
 
 ## 会话
 

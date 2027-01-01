@@ -24,6 +24,8 @@ const ROOT = path.resolve(__dirname, '..');
 const SHARED_PATHS = [
   'scripts',
   'AGENTS.md',
+  // 流程术语表：派生项目要靠它读懂节点/会话/基线这些自造词
+  'GLOSSARY.md',
   '.github/skills',
   '.github/agents',
   // CI 门禁本身就是共享契约：一处修了 bug，其余项目不该继续跑旧版

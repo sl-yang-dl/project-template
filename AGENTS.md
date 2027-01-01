@@ -2,6 +2,9 @@
 
 本仓库面向 AI Agent 与人类协作者的共同约定。**Spec 是依据，Skills 是工作方法，Agents 是执行者。**
 
+> **读者**：AI Agent 全文必读；人通常只需 §0（铁律）、§2（两阶段与门禁）、§5（信息该写在哪）。
+> 术语不懂先查 [`GLOSSARY.md`](GLOSSARY.md)；具体命令见 [`USAGE.md`](USAGE.md)。
+
 > **流程规则的唯一权威是本文件。** `README.md` 只做入口与导读，`FRAMEWORK.md` 是历史设计稿（不再随流程更新）。三者冲突时以本文件为准；改流程只改这里。
 >
 > 机械校验：`npm run ai:check`（要求基线已批准）、`npm run ai:check:ci`（draft 下不因未批准失败），CI 见 `.github/workflows/ai-docs-gate.yml`。以下铁律中可由脚本判定的部分（占位文档、批准前写代码、跳过依赖、偏差未回流、会话未确认而定稿）都会被判 Blocker 并返回退出码 1。
@@ -84,7 +87,7 @@ Skills 应跨项目复用，不含项目专属业务规则；优先复用 Spec K
 
 - `.github/agents/` 中 4 个 `*.agent.md` 是角色模板；文档级契约按文档类型定义（`overview`、`domain`、`system-architecture`、`coding-standards`、`testing-standards`、`feature-spec`、`feature-design`、`feature-tasks`、`adr`），功能级契约按 `<feature>` 实例化。
 - 每份契约声明 `target-document`、`skills` 组合、`inputs`、`handoffs`；`dependsOn`、`doneCriteria`、`handoff` 在 `.ai/workflow.json` 中。契约是薄配置，共性能力沉淀到共享 Skill。
-- `.github/skills/` 提供 5 个自定义 Skill：`document-session`（所有 Agent 必备，多轮会话收敛与状态落盘）、`project-discovery`、`project-foundation`、`feature-specification`、`documentation-audit`。**自定义 Skill 落薄定义；Spec Kit 原生命令仍不造文件**，在契约中以 `speckit-commands` 引用。
+- `.github/skills/` 提供 9 个自定义 Skill，分两类：**流程类** `document-session`（所有 Agent 必备，多轮会话收敛与状态落盘）、`project-discovery`、`project-foundation`、`feature-specification`、`documentation-audit`；**手艺类** `requirement-interrogation`（需求逼问 / grill-me：角色权限、状态边界、口径、失败路径）、`ui-design`（界面与交互落文档：状态矩阵、交互约定、可访问性）、`api-contract-design`（端点、字段、错误码枚举、幂等、分页、版本兼容）、`test-design`（从 AC 反推用例、分层、状态机覆盖、并发幂等）。**自定义 Skill 落薄定义；Spec Kit 原生命令仍不造文件**，在契约中以 `speckit-commands` 引用。
 
 ### 多轮会话
 

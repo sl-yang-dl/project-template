@@ -4,7 +4,7 @@ description: 按功能实例生成 docs/features/<feature>/design.md：设计落
 node: "<feature>.design"
 target-document: "docs/features/<feature>/design.md"
 role: Architect Agent
-skills: [document-session, project-foundation, feature-specification]
+skills: [document-session, project-foundation, feature-specification, ui-design, api-contract-design]
 speckit-commands: [/speckit-plan]
 handoffs:
   - label: 拆分实施任务
@@ -23,7 +23,7 @@ handoffs:
 ## 输入
 
 - 同功能的 `spec.md`、`docs/standards/`（依赖）。
-- Skills：`document-session`、`project-foundation`、`feature-specification`；`/speckit-plan`。
+- Skills：`document-session`、`project-foundation`、`feature-specification`、`ui-design`、`api-contract-design`；`/speckit-plan`。
 
 ## 会话
 

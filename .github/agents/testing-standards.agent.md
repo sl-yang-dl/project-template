@@ -4,7 +4,7 @@ description: 通过多轮会话生成 docs/standards/testing-standards.md：测�
 node: testing-standards
 target-document: docs/standards/testing-standards.md
 role: Architect Agent
-skills: [document-session, project-foundation, feature-specification]
+skills: [document-session, project-foundation, feature-specification, test-design]
 speckit-commands: [/speckit-constitution]
 handoffs:
   - label: 文档质量审查
@@ -23,7 +23,7 @@ handoffs:
 ## 输入
 
 - `docs/architecture/system-architecture.md`、`docs/standards/coding-standards.md`（依赖）。
-- Skills：`document-session`、`project-foundation`、`feature-specification`。
+- Skills：`document-session`、`project-foundation`、`feature-specification`、`test-design`。
 
 ## 会话
 
