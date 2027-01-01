@@ -59,6 +59,7 @@ draft → reviewing → approved → implementing → completed
 ```bash
 node scripts/check-doc-baseline.js   # 必需文档、功能三件套、审批状态、批准版本一致性、提前写码
 node scripts/check-workflow.js       # 编排结构、依赖顺序、偏差回流、功能目录与节点双向覆盖
+node scripts/check-doc-structure.js  # 文档是否具备 .github/templates 声明的必填章节（起草期告警、批准后 Blocker）
 
 node scripts/check-traceability.js   # 追踪链 BR → 需求 → 设计 → 任务 → AC，默认仅告警
 node scripts/status.js               # 进度视图：每节点状态、谁该动、下一步
@@ -141,6 +142,7 @@ Skills 应跨项目复用，不含项目专属业务规则；优先复用 Spec K
 | 功能开发任务 | `docs/features/<feature>/tasks.md` |
 | AI 工作规则与角色定义 | `AGENTS.md`、`.github/agents/`、`.github/copilot-instructions.md` |
 | 文档级 Agent 契约与 Skill 组合 | `.github/agents/`、`.github/skills/`、`.ai/workflow.json` |
+| 每类文档的章节结构（必填章节） | `.github/templates/` |
 | 多轮会话状态（轮次、待澄清、草稿、确认） | `.ai/sessions/<node>.json` |
 | 编排依赖、确认点、偏差回流 | `.ai/workflow.json` |
 | 文档审批状态与基线 | `.ai/project-baseline.json` |

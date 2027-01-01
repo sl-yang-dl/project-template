@@ -46,6 +46,9 @@ jobs:
       - name: 文档基线与 Phase B 门禁（PR：未批准不阻断，其余照常）
         run: node scripts/check-doc-baseline.js --allow-draft
 
+      - name: 文档结构（.github/templates 声明的必填章节）
+        run: node scripts/check-doc-structure.js
+
       - name: 追踪链（BR → FR → AC → 任务），仅告警
         run: node scripts/check-traceability.js
 
@@ -79,3 +82,6 @@ jobs:
 
       - name: 文档基线与 Phase B 门禁（主干：基线未批准直接阻断）
         run: node scripts/check-doc-baseline.js ${{ steps.meta.outputs.allow_draft }}
+
+      - name: 文档结构（批准后缺章节即阻断）
+        run: node scripts/check-doc-structure.js

@@ -24,6 +24,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { loadTemplates, renderTemplate } = require('./doc-templates');
 
 const TEMPLATE_ROOT = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
@@ -76,7 +77,7 @@ const copyTree = (rel) => {
 };
 
 // ── 静态资产：门禁、规则、Agent 契约、Skill、CI ─────────────────
-for (const rel of ['scripts', 'AGENTS.md', 'GLOSSARY.md', '.github/agents', '.github/skills', '.github/workflows', 'tests']) {
+for (const rel of ['scripts', 'AGENTS.md', 'GLOSSARY.md', '.github/agents', '.github/skills', '.github/templates', '.github/workflows', 'tests']) {
   copyTree(rel);
 }
 
@@ -216,93 +217,24 @@ ADR 属于按需产物，不列入 \`.ai/project-baseline.json\` 的必需文档
 `,
 };
 
+// 功能文档的结构来自 .github/templates/，不在这里硬编码章节：
+// init 生成骨架、check-doc-structure 校验章节、session --prompt 渲染必填章节，三处共用一份模板。
+const featureTemplates = Object.fromEntries(loadTemplates(TEMPLATE_ROOT).map((t) => [t.name, t.body]));
+
+function renderDoc(template, feature) {
+  const body = featureTemplates[template];
+  if (!body) throw new Error(`缺少结构模板 .github/templates/${template}.md`);
+  return renderTemplate(body, { name, feature });
+}
+
 for (const f of features) {
   // 只生成结构与章节标题，不预置需求编号、不写"示例需求行"：
   // spec / design / tasks 的内容由 <f>.spec / <f>.design / <f>.tasks 三个节点的会话生成，
   // 脚本插手内容会让"看起来有需求、其实没人写"。
-  doc[`docs/features/${f}/spec.md`] = `# ${name} — ${f} 功能需求（spec）
-
-> 上游：\`docs/project/overview.md\`、\`docs/project/domain.md\`
-> 本文件由节点 \`${f}.spec\` 的多轮会话写入；骨架只给结构，编号由会话按真实需求定义。
-
-## 功能目标
-
-<!-- 待补充：这个功能让谁完成什么事 -->
-
-## 用户与场景
-
-| 角色 | 场景 | 期望结果 |
-| --- | --- | --- |
-
-## 需求列表
-
-| 编号 | 需求 | 优先级 | 关联业务规则 |
-| --- | --- | --- | --- |
-
-<!-- 待补充：编号形如 <PREFIX>-001，与 domain.md 的 BR-xxx 关联；空表不代表没有需求，代表还没起草 -->
-
-## 验收标准
-
-<!-- 待补充：每条重要需求至少一个 AC-xxx（Given / When / Then），AC 编号可与需求编号不同序 -->
-`;
-  doc[`docs/features/${f}/design.md`] = `# ${name} — ${f} 技术设计（design）
-
-> 上游：\`spec.md\`、\`docs/architecture/system-architecture.md\`、\`docs/standards/\`
-> 本文件由节点 \`${f}.design\` 的多轮会话写入。
-
-## 设计目标与取舍
-
-<!-- 待补充 -->
-
-## 接口设计
-
-<!-- 待补充：端点、入参、出参、错误码 -->
-
-## 数据与模型
-
-<!-- 待补充 -->
-
-## 关键流程
-
-<!-- 待补充 -->
-
-## 与需求 / 业务规则的对应
-
-<!-- 待补充：spec 里每个需求编号都要在这里有落点，格式「需求编号 → 章节」 -->
-
-## 测试策略
-
-<!-- 待补充 -->
-`;
-  doc[`docs/features/${f}/tasks.md`] = `# ${name} — ${f} 实施任务（tasks）
-
-> 上游：\`spec.md\`（需求）、\`design.md\`（设计）
-> 本文件由节点 \`${f}.tasks\` 的多轮会话写入；任务编号形如 T-<PREFIX>-001。
-
-## 任务列表
-
-| 编号 | 任务 | 关联需求 | 依赖 | DoD |
-| --- | --- | --- | --- | --- |
-
-<!-- 待补充：每个任务可独立提交、独立验证，并标注关联的需求编号 -->
-`;
-  doc[`docs/features/${f}/verification.md`] = `# ${name} — ${f} 验证记录（verification）
-
-> Phase B 产物，由实施者按 \`spec.md\` 的 AC 逐条填写（不是规格文档，不计入文档偏离）。
-> 偏差登记到 \`.ai/workflow.json\` 的 \`deviations\`，\`source\` 写 \`verification.md#AC-xxx\`。
-
-## 验收结果
-
-| AC | 验证方式 | 结果 | 备注 |
-| --- | --- | --- | --- |
-
-<!-- 待补充：AC 编号从 spec.md 抄，不自行新编；结果填 通过 / 失败 / 例外 -->
-
-## 偏差回流记录
-
-| 偏差 | 现象 | 回流目标节点 | 状态 |
-| --- | --- | --- | --- |
-`;
+  doc[`docs/features/${f}/spec.md`] = renderDoc('feature-spec', f);
+  doc[`docs/features/${f}/design.md`] = renderDoc('feature-design', f);
+  doc[`docs/features/${f}/tasks.md`] = renderDoc('feature-tasks', f);
+  doc[`docs/features/${f}/verification.md`] = renderDoc('verification', f);
 }
 
 // ── .ai：workflow / sessions / baseline ───────────────────────

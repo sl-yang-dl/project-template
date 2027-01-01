@@ -28,6 +28,8 @@ const SHARED_PATHS = [
   'GLOSSARY.md',
   '.github/skills',
   '.github/agents',
+  // 结构模板：派生项目的文档章节校验依赖它，缺了 check-doc-structure 会直接跳过
+  '.github/templates',
   // CI 门禁本身就是共享契约：一处修了 bug，其余项目不该继续跑旧版
   '.github/workflows/ai-docs-gate.yml',
   // 门禁脚本的回归测试：脚本相同，风险相同

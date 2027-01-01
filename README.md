@@ -36,7 +36,8 @@ npm run ai:status
 | `npm run ai:check` | 两个硬门禁（要求基线已批准） |
 | `npm run ai:check:ci` | 同上，但 `draft` 下不因「未批准」失败 |
 | `npm run ai:trace` | 追踪链断链清单（默认仅告警） |
-| `npm run ai:test` | 门禁脚本自测（18 条） |
+| `npm run ai:structure` | 文档是否具备结构模板声明的必填章节 |
+| `npm run ai:test` | 门禁脚本自测（24 条） |
 | `npm run ai:session -- <node> --prompt` | 输出本轮开场 prompt（`--prompt/--ask/--draft/--ready/--finalize`） |
 | `npm run ai:approve -- --as "你的名字"` | Phase A 收口：一次定稿全部节点并批准基线 |
 | `npm run ai:sync -- --all ..` | 检查派生项目与模板是否漂移 |

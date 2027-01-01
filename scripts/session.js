@@ -29,6 +29,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { requiredSectionsFor } = require('./doc-templates');
 
 const ACTIONS = ['prompt', 'show', 'ask', 'resolve', 'draft', 'ready', 'reopen', 'finalize'];
 const VALUED = new Set(['root', 'ask', 'resolve', 'draft', 'as']);
@@ -165,6 +166,15 @@ function buildPrompt() {
   out.push('## 完成标准（全部满足才能进入确认点）');
   (node.doneCriteria || []).forEach((c, i) => out.push(`${i + 1}. ${c}`));
   out.push('');
+
+  // 结构模板是章节的唯一来源：先把"必须有哪几节"写进开场白，
+  // 免得 Agent 自由发挥后再被 check-doc-structure 拦回来。
+  const sections = requiredSectionsFor(ROOT, node.document);
+  if (sections.length) {
+    out.push('## 必填章节（来自 .github/templates，缺一节就过不了门禁）');
+    sections.forEach((s) => out.push(`- ## ${s}`));
+    out.push('');
+  }
 
   if (questions.length) {
     out.push('## 未解决的待澄清问题（不猜测，先问人）');

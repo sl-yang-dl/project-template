@@ -446,3 +446,77 @@ test('sourceDirs 可配置：自定义目录同样被拦', () => {
     cleanup(root);
   }
 });
+
+// ── 文档结构模板 ────────────────────────────────────────────
+const SPEC_TEMPLATE = `---
+template: feature-spec
+targets: docs/features/*/spec.md
+requiredSections:
+  - 需求列表
+  - 验收标准
+---
+# {{feature}} spec
+`;
+
+test('文档结构：缺必填章节时起草期只告警', () => {
+  const root = mkProject({
+    spec: `# demo\n\n${OK}\n\n## 需求列表\n\n| 编号 | 需求 |\n| --- | --- |\n| DM-001 | 做事 |\n`,
+  });
+  try {
+    writeFile(root, '.github/templates/feature-spec.md', SPEC_TEMPLATE);
+    const r = run(root, 'check-doc-structure.js');
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /验收标准/);
+    assert.match(r.out, /Warning/);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('文档结构：审批通过后缺章节即 Blocker', () => {
+  const root = mkProject({
+    spec: `# demo\n\n${OK}\n\n## 需求列表\n\n| 编号 | 需求 |\n| --- | --- |\n| DM-001 | 做事 |\n`,
+  });
+  try {
+    writeFile(root, '.github/templates/feature-spec.md', SPEC_TEMPLATE);
+    const baselinePath = path.join(root, '.ai/project-baseline.json');
+    const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
+    const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
+    Object.assign(baseline, { status: 'approved', approvedAt: 'x', approvedBy: 'tester', approvedCommit: head });
+    fs.writeFileSync(baselinePath, JSON.stringify(baseline, null, 2) + '\n');
+
+    const r = run(root, 'check-doc-structure.js');
+    assert.notEqual(r.code, 0, r.out);
+    assert.match(r.out, /验收标准/);
+    assert.match(r.out, /Blocker/);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('文档结构：章节齐全即通过，标题带后缀也算存在', () => {
+  const root = mkProject({
+    spec: `# demo\n\n${OK}\n\n## 需求列表（FR）\n\n| DM-001 | 做事 |\n\n## 验收标准\n\n- AC-DM-001 完成\n`,
+  });
+  try {
+    writeFile(root, '.github/templates/feature-spec.md', SPEC_TEMPLATE);
+    const r = run(root, 'check-doc-structure.js');
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /结论：Pass/);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('session --prompt：注入结构模板的必填章节', () => {
+  const root = mkProject();
+  try {
+    writeFile(root, '.github/templates/feature-spec.md', SPEC_TEMPLATE);
+    const r = run(root, 'session.js', 'demo.spec', '--prompt');
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /必填章节/);
+    assert.match(r.out, /## 验收标准/);
+  } finally {
+    cleanup(root);
+  }
+});

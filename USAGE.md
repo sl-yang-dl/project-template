@@ -176,7 +176,8 @@ npm run ai:check:ci          # = docs 宽松 + workflow
 
 npm run ai:trace             # 追踪链 BR → 需求 → 设计 → 任务 → AC（仅告警）
 npm run ai:trace:strict      # 同上，断链即失败
-npm run ai:test              # 门禁脚本回归测试（18 条，防"改坏门禁却没人发现"）
+npm run ai:structure         # 文档章节是否符合 .github/templates 的结构模板
+npm run ai:test              # 门禁脚本回归测试（24 条，防"改坏门禁却没人发现"）
 npm run ai:status            # 进度表：谁该动、下一步
 npm run ai:session           # 会话推进：--show/--ask/--resolve/--draft/--ready/--finalize/--reopen
 npm run ai:approve           # 一次批准整条 Phase A（batch 模式）：定稿全部节点 + 写基线

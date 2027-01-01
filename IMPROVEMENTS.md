@@ -2,7 +2,15 @@
 
 > 评审依据：通读规则、编排、门禁脚本与 CI，实跑 3 个派生项目。原始评审见文末附录，本文件顶部是当前状态。
 
-## 本轮已落地（v0.3.0，2027-01-01）
+## 本轮已落地（v0.3.1，2027-01-01）
+
+| 编号 | 做了什么 | 落点 |
+| --- | --- | --- |
+| — | 文档结构模板化：`.github/templates/` 4 个模板（feature-spec / feature-design / feature-tasks / verification），front-matter 声明 `targets` 与 `requiredSections`；`init` 改为按模板生成，删掉脚本里硬编码的章节字符串 | `.github/templates/`、`scripts/init-project.js` |
+| — | 新增 `check-doc-structure.js`：按模板校验必填章节（起草期 Warning、基线批准后 Blocker），并接入 `ai:check` / `ai:check:ci` / CI 两个 job；`session --prompt` 把必填章节渲染进开场白 | `scripts/check-doc-structure.js`、`scripts/doc-templates.js`、`package.json`、CI |
+| — | 门禁自测 20 → 24 条（缺章节告警、批准后阻断、标题带后缀、prompt 注入必填章节） | `tests/gate.test.js` |
+
+## v0.3.0（2027-01-01）
 
 | 编号 | 做了什么 | 落点 |
 | --- | --- | --- |
